@@ -33,6 +33,7 @@ body {
     color: var(--text-color);
     line-height: 1;
     margin-bottom: 100px;
+    max-width: 780px;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -235,6 +236,7 @@ body.popns_menu_open {
     transform-origin: top right;
     border-bottom: 1px solid;
     border-style: double;
+    display: none;
 }
 
 .nutrition {
@@ -351,6 +353,23 @@ p.popns_notes {
     margin: 10px 0 0;
     display: inline-block;
     color: var(--color-terracotta);
+}
+
+.extras {
+    font-size: 0.8rem;
+    margin: 10px 0;
+}
+
+dl.bowls_base, dl.extra_protein {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+dl.bowls_base dt{
+    flex-basis: 30%;
+}
+dl.bowls_base dd{
+    flex-basis: 70%;
 }
 
 @media (prefers-reduced-motion: reduce) {

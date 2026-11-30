@@ -5,6 +5,9 @@ const csvPaths = {
     main: 'menu_data/main_menu.csv',
     bowls: 'menu_data/bowls_menu.csv'
 };
+const BOWLS_BASE_CATEGORY = 'bowls base';
+const EXTRA_PROTEIN_CATEGORY = 'extra protein';
+const inlineBowlOptionCategories = new Set([BOWLS_BASE_CATEGORY, EXTRA_PROTEIN_CATEGORY]);
 
 function parseCsv(text) {
     const rows = [];
@@ -180,7 +183,38 @@ function groupItems(items, getGroupName) {
     return [...groups].map(([name, groupedItems]) => ({ name, items: groupedItems }));
 }
 
-function renderItem(item) {
+function renderBowlOptions(container, { bases, extraProteins }) {
+    if (bases.length) {
+        const baseOptions = document.createElement('div');
+        baseOptions.className = 'extras bases';
+        addText(baseOptions, 'h5', 'bowl_option_heading', 'CHOOSE YOUR BASE');
+        const details = document.createElement('dl');
+        details.className = 'bowls_base';
+        bases.forEach((base) => {
+            addText(details, 'dt', '', base.title);
+            addText(details, 'dd', '', base.description);
+        });
+        baseOptions.append(details);
+        container.append(baseOptions);
+    }
+
+    if (extraProteins.length) {
+        const extras = document.createElement('div');
+        extras.className = 'extras proteins';
+        addText(extras, 'h5', 'bowl_option_heading', 'ADD EXTRA PROTEIN');
+        const details = document.createElement('dl');
+        details.className = 'extra_protein';
+        extraProteins.forEach((protein) => {
+            addText(details, 'dt', '', protein.title);
+            addText(details, 'dd', '', protein.numbers.PRICE);
+            addText(details, 'dd', '', protein.description);
+        });
+        extras.append(details);
+        container.append(extras);
+    }
+}
+
+function renderItem(item, bowlOptions = null) {
     const container = document.createElement('article');
     container.className = 'menu_container';
 
@@ -201,7 +235,8 @@ function renderItem(item) {
     addText(title, 'h4', 'price', item.numbers.PRICE);
     container.append(title);
     addText(container, 'p', 'description', item.description);
-    addText(container, 'p', 'popns_notes', item.notes);
+    if (bowlOptions) renderBowlOptions(container, bowlOptions);
+    else addText(container, 'p', 'popns_notes', item.notes);
     addText(container, 'p', 'allergens', item.allergens ? `Allergens: ${item.allergens}` : '');
 
 
@@ -220,14 +255,14 @@ function renderItem(item) {
     return container;
 }
 
-function renderGroupedItems(parent, items, getGroupName) {
+function renderGroupedItems(parent, items, getGroupName, renderItemElement = renderItem) {
     groupItems(items, getGroupName).forEach(({ name, items: groupedItems }) => {
         const group = name ? document.createElement('div') : parent;
         if (name) {
             group.className = 'menu_subcategory';
             addText(group, 'h3', 'menu_subcategory_heading', name);
         }
-        groupedItems.forEach((item) => group.append(renderItem(item)));
+        groupedItems.forEach((item) => group.append(renderItemElement(item)));
         if (name) parent.append(group);
     });
 }
@@ -261,8 +296,11 @@ function handleTabKeydown(event) {
 function renderMenu(tabRows, mainItems, bowlItems) {
     const seenCategories = new Set();
     const categories = [];
+    const bowlBaseItems = bowlItems.filter((item) => normalizeCategory(item.category) === BOWLS_BASE_CATEGORY);
+    const extraProteinItems = bowlItems.filter((item) => normalizeCategory(item.category) === EXTRA_PROTEIN_CATEGORY);
+    const bowlMenuItems = bowlItems.filter((item) => !inlineBowlOptionCategories.has(normalizeCategory(item.category)));
     const itemsByCategory = new Map(
-        groupItems([...mainItems, ...bowlItems], (item) => normalizeCategory(item.category))
+        groupItems([...mainItems, ...bowlMenuItems], (item) => normalizeCategory(item.category))
             .map(({ name, items }) => [name, items])
     );
 
@@ -293,7 +331,7 @@ function renderMenu(tabRows, mainItems, bowlItems) {
     }
 
     const visibleCategories = new Set(categories.map(({ category }) => normalizeCategory(category)));
-    const bowlOptionItems = bowlItems.filter((item) => !visibleCategories.has(normalizeCategory(item.category)));
+    const bowlOptionItems = bowlMenuItems.filter((item) => !visibleCategories.has(normalizeCategory(item.category)));
 
     categories.forEach(({ category, items }, index) => {
         const tabId = `menu-tab-${index}-${slugify(category)}`;
@@ -341,7 +379,10 @@ function renderMenu(tabRows, mainItems, bowlItems) {
         heading.append(pattern);
         addText(heading, 'h2', '', category);
         panel.append(heading);
-        renderGroupedItems(panel, items, (item) => item.subCategory);
+        const renderCategoryItem = normalizeCategory(category) === 'bowls'
+            ? (item) => renderItem(item, { bases: bowlBaseItems, extraProteins: extraProteinItems })
+            : renderItem;
+        renderGroupedItems(panel, items, (item) => item.subCategory, renderCategoryItem);
         if (normalizeCategory(category) === 'bowls') {
             renderGroupedItems(panel, bowlOptionItems, (item) => item.category);
         }
