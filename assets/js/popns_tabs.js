@@ -121,7 +121,7 @@ function readMenuItems(text, source) {
                 notes: row.NOTES || '',
                 allergens: row.ALLERGENS || '',
                 description: row.DESCRIPTION || '',
-                image: source === 'main_menu.csv' ? imageFilenameFromTitle(row.TITLE) : (row.IMAGE || ''),
+                image: imageFilenameFromTitle(row.TITLE),
                 numbers: Object.fromEntries(
                     ['PRICE', 'KCAL', 'PROTEIN', 'CARBS', 'FAT', 'FIBER']
                         .filter((field) => Object.hasOwn(row, field))
