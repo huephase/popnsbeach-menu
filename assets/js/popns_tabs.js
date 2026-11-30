@@ -206,8 +206,13 @@ function renderBowlOptions(container, { bases, extraProteins }) {
         details.className = 'extra_protein';
         extraProteins.forEach((protein) => {
             addText(details, 'dt', '', protein.title);
-            addText(details, 'dd', '', protein.numbers.PRICE);
-            addText(details, 'dd', '', protein.description);
+            const price = document.createElement('dd');
+            price.className = 'extra_protein_price';
+            addText(price, 'span', 'extra_protein_amount', protein.numbers.PRICE);
+            price.append(document.createTextNode(' '));
+            addText(price, 'span', 'extra_protein_unit', 'per 100g');
+            details.append(price);
+            addText(details, 'dd', 'extra_protein_description', protein.description);
         });
         extras.append(details);
         container.append(extras);

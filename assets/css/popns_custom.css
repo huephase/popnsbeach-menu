@@ -67,7 +67,7 @@ p.allergens {
     isolation: isolate;
     width: fit-content;
     font-size: 12px;
-    margin: 10px 0;
+    margin: 20px 0 10px;
     padding: 2px 4px;
     font-weight: 300;
     color: black;
@@ -357,12 +357,35 @@ p.popns_notes {
 
 .extras {
     font-size: 0.8rem;
-    margin: 10px 0;
+    letter-spacing: -0.04rem;
 }
 
-dl.bowls_base, dl.extra_protein {
+.extras h5 {
+    display: inline-block;
+    border-bottom: 1px solid;
+    margin: 20px 0 10px;
+    color: var(--color-burgundy);
+}
+
+dl.bowls_base {
     display: flex;
     flex-wrap: wrap;
+}
+
+dl.bowls_base dl, dl.bowls_base dt {
+    margin-bottom: var(--space);
+}
+
+dl.bowls_base dt {
+    font-weight: 600;
+}
+
+dl.extra_protein {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space);
+    row-gap: calc(var(--space) * 0.5);
+    align-items: baseline;
 }
 
 dl.bowls_base dt{
@@ -370,6 +393,34 @@ dl.bowls_base dt{
 }
 dl.bowls_base dd{
     flex-basis: 70%;
+}
+
+dl.extra_protein dt {
+    grid-column: 1;
+    font-weight: 600;
+}
+
+dl.extra_protein .extra_protein_price {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    justify-self: end;
+    gap: calc(var(--space) * 0.5);
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+dl.extra_protein .extra_protein_unit {
+    padding: 2px 6px;
+    border-radius: 999px;
+    background-color: var(--color-sage);
+    color: var(--color-burgundy);
+    font-size: 0.7em;
+    font-weight: 400;
+}
+
+dl.extra_protein .extra_protein_description {
+    grid-column: 1 / -1;
 }
 
 @media (prefers-reduced-motion: reduce) {
