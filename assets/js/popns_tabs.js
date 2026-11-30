@@ -201,7 +201,7 @@ function renderBowlOptions(container, { bases, extraProteins }) {
     if (extraProteins.length) {
         const extras = document.createElement('div');
         extras.className = 'extras proteins';
-        addText(extras, 'h5', 'bowl_option_heading', 'ADD EXTRA PROTEIN');
+        addText(extras, 'h5', 'bowl_option_heading', 'CHOOSE YOUR PROTEIN');
         const details = document.createElement('dl');
         details.className = 'extra_protein';
         extraProteins.forEach((protein) => {

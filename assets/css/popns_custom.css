@@ -376,9 +376,6 @@ dl.bowls_base dl, dl.bowls_base dt {
     margin-bottom: var(--space);
 }
 
-dl.bowls_base dt {
-    font-weight: 600;
-}
 
 dl.extra_protein {
     display: grid;
@@ -388,11 +385,14 @@ dl.extra_protein {
     align-items: baseline;
 }
 
-dl.bowls_base dt{
+dl.bowls_base dt {
+    font-weight: 600;
     flex-basis: 30%;
+    flex-basis: 100%;
 }
-dl.bowls_base dd{
+dl.bowls_base dd {
     flex-basis: 70%;
+    display: none;
 }
 
 dl.extra_protein dt {
