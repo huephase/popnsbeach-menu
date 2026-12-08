@@ -1,16 +1,16 @@
-# Feedback Form Plan
+# POPNS Contact Form Plan
 
 ## Goal
 
-Add a public, mobile-first feedback form to the POPNS Beach site at `/feedback` that collects guest feedback through five inputs — subject (a dropdown from a predefined, database-backed list), name, email, phone, and message — stores submissions in PostgreSQL, and defends against spam and abuse without adding friction for real guests. The rendered field set is data-driven per subject, so a subject can later add, hide, or require fields without a code change. The existing menu site stays a static, framework-free, sub-50 KB experience; the feedback feature is added as a separate page plus a small API service in the same Docker Compose stack.
+Add a public, mobile-first contact form to the POPNS Beach site at `/contact` that collects guest messages through five inputs — subject (a dropdown from a predefined, database-backed list), name, email, phone, and message — stores submissions in PostgreSQL, and defends against spam and abuse without adding friction for real guests. The rendered field set is data-driven per subject, so a subject can later add, hide, or require fields without a code change. The existing menu site stays a static, framework-free, sub-50 KB experience; the contact feature is added as a separate page plus a small API service in the same Docker Compose stack.
 
 ## Scope and non-goals
 
 In scope:
 
-- `/feedback` page with exactly five inputs: subject dropdown, name, email, phone (optional), and message.
-- `POST /api/feedback` write path with server-side validation, anti-spam scoring, and a human-readable receipt reference.
-- `GET /api/feedback/subjects` returning each subject with its field definitions, so the dropdown and the rendered fields are both driven by data, not hardcoded markup.
+- `/contact` page with exactly five inputs: subject dropdown, name, email, phone (optional), and message.
+- `POST /api/contact` write path with server-side validation, anti-spam scoring, and a human-readable receipt reference.
+- `GET /api/contact/subjects` returning each subject with its field definitions, so the dropdown and the rendered fields are both driven by data, not hardcoded markup.
 - PostgreSQL schema, migrations, and seed data for subjects and their field definitions.
 - Rate limiting, deduplication, honeypot, signed form tokens, and optional Turnstile escalation.
 - Transactional outbox for two HTML emails per accepted submission — an admin notification to an env-configured venue inbox and a receipt to the guest — plus optional Slack/webhook delivery.
@@ -29,7 +29,7 @@ Out of scope for this plan:
 
 | Area | Today | Required change |
 | --- | --- | --- |
-| Serving | `nginx:alpine` serving `index.html` plus mounted asset folders | Add an nginx config file with `try_files` so `/feedback` resolves without `.html`; keep assets extensioned |
+| Serving | `nginx:alpine` serving `index.html` plus mounted asset folders | Add an nginx config file with `try_files` so `/contact` resolves without `.html`; keep assets extensioned |
 | Backend | None | Add a Node.js API service on the `traefik-public` network |
 | Database | None | Add PostgreSQL with a named volume, no published port, healthcheck |
 | Routing | Traefik router for the apex host only | Add `PathPrefix('/api')` router to the API service, higher priority than the static router |
@@ -70,13 +70,13 @@ Rejected alternatives and why: a full framework (Next.js/Remix) would add a buil
 
 ```text
 Browser
-  |  GET /feedback            -> nginx (static, try_files -> feedback.html)
-  |  GET /api/feedback/subjects
-  |  POST /api/feedback
+  |  GET /contact            -> nginx (static, try_files -> contact.html)
+  |  GET /api/contact/subjects
+  |  POST /api/contact
   v
 Traefik (TLS, PathPrefix /api, rate-limit middleware)
   |
-  +--> nginx  (index.html, feedback.html, assets/, menu_data/, menu_imgs/)
+  +--> nginx  (index.html, contact.html, assets/, menu_data/, menu_imgs/)
   |
   +--> api    (Fastify, Node 24)  --pg pool-->  postgres:18  (volume pgdata)
                     |
@@ -89,7 +89,7 @@ Rules:
 - The API is the only writer. The browser never talks to Postgres.
 - Postgres publishes no host port; only the `api` service reaches it on the internal network.
 - Migrations run as a separate one-shot `migrate` service guarded by a Postgres advisory lock, so a restart loop cannot double-apply.
-- The static site keeps working if the API is down; only `/feedback` submission degrades, with an explicit error state.
+- The static site keeps working if the API is down; only `/contact` submission degrades, with an explicit error state.
 
 ## Data model
 
@@ -98,10 +98,10 @@ All timestamps are `timestamptz`. All identifiers are UUIDv7 (`uuidv7()` on Post
 ```sql
 CREATE EXTENSION IF NOT EXISTS citext;
 
-CREATE TYPE feedback_status AS ENUM
+CREATE TYPE contact_status AS ENUM
     ('new', 'triaged', 'in_progress', 'resolved', 'archived', 'spam');
 
-CREATE TABLE feedback_subjects (
+CREATE TABLE contact_subjects (
     id          smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     slug        text NOT NULL UNIQUE
                 CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
@@ -113,16 +113,16 @@ CREATE TABLE feedback_subjects (
     updated_at  timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TYPE feedback_field_type AS ENUM
+CREATE TYPE contact_field_type AS ENUM
     ('text', 'email', 'tel', 'textarea', 'select', 'rating', 'date', 'checkbox');
 
-CREATE TABLE feedback_fields (
+CREATE TABLE contact_fields (
     id          smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     subject_id  smallint NOT NULL
-                REFERENCES feedback_subjects (id) ON DELETE CASCADE,
+                REFERENCES contact_subjects (id) ON DELETE CASCADE,
     field_key   text NOT NULL CHECK (field_key ~ '^[a-z][a-z0-9_]{0,31}$'),
     label       text NOT NULL CHECK (char_length(label) BETWEEN 1 AND 80),
-    type        feedback_field_type NOT NULL,
+    type        contact_field_type NOT NULL,
     placeholder text CHECK (char_length(placeholder) <= 120),
     help_text   text CHECK (char_length(help_text) <= 200),
     is_required boolean NOT NULL DEFAULT false,
@@ -137,20 +137,36 @@ CREATE TABLE feedback_fields (
     CHECK (max_length IS NULL OR min_length IS NULL OR max_length >= min_length),
     CHECK (type <> 'select' OR options IS NOT NULL)
 );
-CREATE INDEX feedback_fields_subject_idx
-    ON feedback_fields (subject_id, sort_order)
+CREATE INDEX contact_fields_subject_idx
+    ON contact_fields (subject_id, sort_order)
     WHERE is_active;
 
-CREATE TABLE feedback (
+CREATE TABLE contact_countries (
+    iso2            char(2) PRIMARY KEY CHECK (iso2 ~ '^[A-Z]{2}$'),
+    name            text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
+    dial_code       text NOT NULL CHECK (dial_code ~ '^[1-9][0-9]{0,3}$'),
+    mobile_prefixes text[] NOT NULL DEFAULT '{}',
+    sort_order      smallint NOT NULL DEFAULT 0,
+    is_active       boolean NOT NULL DEFAULT true,
+    created_at      timestamptz NOT NULL DEFAULT now(),
+    updated_at      timestamptz NOT NULL DEFAULT now(),
+    CHECK (mobile_prefixes = '{}'
+           OR mobile_prefixes::text ~ '^\{[0-9]+(,[0-9]+)*\}$')
+);
+CREATE INDEX contact_countries_active_idx
+    ON contact_countries (sort_order)
+    WHERE is_active;
+
+CREATE TABLE contact (
     id              uuid PRIMARY KEY DEFAULT uuidv7(),
     reference       text NOT NULL UNIQUE,
-    subject_id      smallint NOT NULL REFERENCES feedback_subjects (id),
+    subject_id      smallint NOT NULL REFERENCES contact_subjects (id),
     name            text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
     email           citext NOT NULL CHECK (char_length(email) <= 254),
     phone           text CHECK (phone ~ '^[1-9][0-9]{6,14}$'),
     phone_country   char(2) CHECK (phone_country ~ '^[A-Z]{2}$'),
     message         text NOT NULL
-                    CHECK (char_length(message) BETWEEN 10 AND 4000),
+                    CHECK (char_length(message) BETWEEN 10 AND 48000),
     answers         jsonb NOT NULL DEFAULT '{}'::jsonb
                     CHECK (jsonb_typeof(answers) = 'object'),
     source          text NOT NULL DEFAULT 'web'
@@ -158,7 +174,7 @@ CREATE TABLE feedback (
     locale          text NOT NULL DEFAULT 'en'
                     CHECK (locale ~ '^[a-z]{2}(-[A-Z]{2})?$'),
     consent_privacy boolean NOT NULL DEFAULT true,
-    status          feedback_status NOT NULL DEFAULT 'new',
+    status          contact_status NOT NULL DEFAULT 'new',
     spam_score      smallint NOT NULL DEFAULT 0,
     spam_reasons    text[] NOT NULL DEFAULT '{}',
     dedupe_hash     bytea NOT NULL,
@@ -171,29 +187,29 @@ CREATE TABLE feedback (
     CHECK (consent_privacy),
     CHECK (phone IS NULL OR phone_country IS NOT NULL)
 );
-CREATE INDEX feedback_answers_idx ON feedback USING gin (answers jsonb_path_ops);
+CREATE INDEX contact_answers_idx ON contact USING gin (answers jsonb_path_ops);
 
-CREATE UNIQUE INDEX feedback_dedupe_idx
-    ON feedback (dedupe_hash, dedupe_bucket);
-CREATE INDEX feedback_inbox_idx
-    ON feedback (status, created_at DESC);
-CREATE INDEX feedback_created_idx
-    ON feedback (created_at DESC);
-CREATE INDEX feedback_subject_idx
-    ON feedback (subject_id, created_at DESC);
+CREATE UNIQUE INDEX contact_dedupe_idx
+    ON contact (dedupe_hash, dedupe_bucket);
+CREATE INDEX contact_inbox_idx
+    ON contact (status, created_at DESC);
+CREATE INDEX contact_created_idx
+    ON contact (created_at DESC);
+CREATE INDEX contact_subject_idx
+    ON contact (subject_id, created_at DESC);
 
-CREATE TABLE feedback_events (
+CREATE TABLE contact_events (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    feedback_id uuid NOT NULL REFERENCES feedback (id) ON DELETE CASCADE,
+    contact_id uuid NOT NULL REFERENCES contact (id) ON DELETE CASCADE,
     actor       text NOT NULL,
     action      text NOT NULL,
-    from_status feedback_status,
-    to_status   feedback_status,
+    from_status contact_status,
+    to_status   contact_status,
     note        text CHECK (char_length(note) <= 2000),
     created_at  timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX feedback_events_feedback_idx
-    ON feedback_events (feedback_id, created_at);
+CREATE INDEX contact_events_contact_idx
+    ON contact_events (contact_id, created_at);
 
 CREATE TABLE rate_limit_counter (
     bucket_key   text NOT NULL,
@@ -254,16 +270,16 @@ Notes:
 - `dedupe_hash` is `sha256(subject_slug || normalized_message || lower(email))` computed server-side; the unique index on `(dedupe_hash, dedupe_bucket)` blocks the same guest filing the same complaint repeatedly within one UTC day, and the API returns the original reference instead of an error.
 - `ip_hash` is `hmac_sha256(ip, IP_HASH_SECRET)`. Raw IPs are never stored; the hash is enough for abuse correlation and expires with the row.
 - `reference` is a short Crockford-base32 code (`FB-7K3M9Q`) generated server-side, unique, and safe to show to guests.
-- `feedback_events` is append-only and written in the same transaction as any status change, giving a full audit trail.
-- `outbox` makes notification delivery transactional: both email rows commit with the feedback, the worker retries with backoff, and a failed send never loses a submission. `dedupe_key` is unique per `(feedback, email kind)`, so a retried request or a worker restart cannot double-send.
+- `contact_events` is append-only and written in the same transaction as any status change, giving a full audit trail.
+- `outbox` makes notification delivery transactional: both email rows commit with the contact row, the worker retries with backoff, and a failed send never loses a submission. `dedupe_key` is unique per `(contact, email kind)`, so a retried request or a worker restart cannot double-send.
 - `email_suppression` holds addresses that hard-bounced or complained, written by the provider webhook; receipts skip suppressed addresses while admin notifications still go out.
-- `feedback.answers` holds values for any subject-specific field beyond the five core inputs, validated against `feedback_fields` before insert and indexed with GIN for admin search. Core inputs keep dedicated typed columns so they stay constrained, indexed, and queryable; `answers` is the extension point, not a replacement for them.
+- `contact.answers` holds values for any subject-specific field beyond the five core inputs, validated against `contact_fields` before insert and indexed with GIN for admin search. Core inputs keep dedicated typed columns so they stay constrained, indexed, and queryable; `answers` is the extension point, not a replacement for them. Every `answers` string value is treated as untrusted guest text: it is scanned by the same spam heuristics as `message`, and HTML-escaped at render time in the admin email and the admin UI.
 - `consent_privacy` defaults to `true` because the form carries a visible privacy notice with an "by sending this form you agree to…" line instead of a sixth checkbox; the column and its `CHECK` remain so the record is explicit and auditable.
 - `locale` is derived server-side from `Accept-Language`, never submitted by the client.
 
 ## Subject and field contract
 
-The dropdown is populated from `GET /api/feedback/subjects`, ordered by `sort_order`, filtered to `is_active`. The client renders the returned `label` as text and submits the `slug`. The server re-resolves the slug to an active subject id and rejects unknown or inactive slugs with `422`, so a tampered payload cannot create arbitrary subjects.
+The dropdown is populated from `GET /api/contact/subjects`, ordered by `sort_order`, filtered to `is_active`. The client renders the returned `label` as text and submits the `slug`. The server re-resolves the slug to an active subject id and rejects unknown or inactive slugs with `422`, so a tampered payload cannot create arbitrary subjects.
 
 Seed set (`is_active = true`):
 
@@ -280,17 +296,17 @@ Seed set (`is_active = true`):
 | `website-menu` | Website & menu |
 | `other` | Something else |
 
-Adding a subject is a data change (migration or admin UI in Phase 3), never a code change. Deactivating a subject hides it from the dropdown while keeping historical rows valid, because `feedback.subject_id` references the row rather than the slug.
+Adding a subject is a data change (migration or admin UI in Phase 3), never a code change. Deactivating a subject hides it from the dropdown while keeping historical rows valid, because `contact.subject_id` references the row rather than the slug.
 
 ### Field definitions
 
-Each subject owns an ordered list of `feedback_fields` rows, and the client renders exactly that list. Today every subject is seeded with the same four field rows — `name`, `email`, `phone`, `message` — plus the subject dropdown itself, which is rendered from the subject list rather than from `feedback_fields`. That gives five inputs in total, with `phone` the only optional one.
+Each subject owns an ordered list of `contact_fields` rows, and the client renders exactly that list. Today every subject is seeded with the same four field rows — `name`, `email`, `phone`, `message` — plus the subject dropdown itself, which is rendered from the subject list rather than from `contact_fields`. That gives five inputs in total, with `phone` the only optional one.
 
 Because rendering is data-driven, a later change is a row edit, not a deploy:
 
 - Hiding a field for one subject: set `is_active = false` on that row.
 - Making `phone` required for `events` only: flip `is_required` on that subject's row.
-- Adding a subject-specific question: insert a row with a new `field_key` and a `type`; its value lands in `feedback.answers` under that key.
+- Adding a subject-specific question: insert a row with a new `field_key` and a `type`; its value lands in `contact.answers` under that key.
 - Reordering: change `sort_order`.
 
 Rules the server enforces on every submission:
@@ -300,13 +316,13 @@ Rules the server enforces on every submission:
 - `min_length`/`max_length` and `type` are re-validated server-side; the client's attributes are convenience only.
 - `select` fields must carry an `options` array, and the submitted value must be one of its `value` entries.
 - The five core keys (`name`, `email`, `phone`, `message`) are reserved: they map to dedicated columns and cannot be renamed or retyped, only hidden, reordered, or re-labelled. Any other key must not collide with a core key.
-- A subject with no active `message` field is rejected at seed/migration time, since a feedback row cannot be stored without one.
+- A subject with no active `message` field is rejected at seed/migration time, since a contact row cannot be stored without one.
 
 ## API contract
 
 Base path `/api`. JSON only, `Content-Type: application/json`, body limit 16 KB, request timeout 5 s.
 
-### `GET /api/feedback/subjects`
+### `GET /api/contact/subjects`
 
 - `200` with `Cache-Control: public, max-age=300, stale-while-revalidate=86400` and a strong `ETag`; `304` on `If-None-Match`.
 - Body:
@@ -328,7 +344,7 @@ Base path `/api`. JSON only, `Content-Type: application/json`, body limit 16 KB,
 }
 ```
 
-### `GET /api/feedback/countries`
+### `GET /api/contact/countries`
 
 - `200` with the same caching and `ETag` behaviour as the subjects endpoint.
 - Body:
@@ -344,9 +360,20 @@ Base path `/api`. JSON only, `Content-Type: application/json`, body limit 16 KB,
 }
 ```
 
-`mobilePrefixes` is populated only where a national prefix dropdown is required, which today is the UAE alone. The list is generated from `libphonenumber-js` metadata plus a small seed table, so adding a country's prefixes is a data change.
+`mobilePrefixes` is populated only where a national prefix dropdown is required, which today is the UAE alone. The list is read from the `contact_countries` table, so adding a country or a new prefix allocation is a data change; `libphonenumber-js` metadata is used only to validate the number itself, not to source this list.
 
-### `POST /api/feedback`
+### `GET /api/contact/token`
+
+- `200` with `Cache-Control: no-store`, since the token is single-use and time-bound.
+- Body:
+
+```json
+{ "formToken": "eyJ2IjoxLCJpYXQiOjE3NjUwMDAwMDAsIm4iOiJ...", "expiresIn": 7200 }
+```
+
+The token is an HMAC-SHA256 over `{v, iat, nonce, source}` signed with `FORM_TOKEN_SECRET`, valid for 2 hours and rejected under 3 seconds. It is fetched by the module on page load rather than baked into cached HTML, so a cached page can never serve a stale token. `POST /api/contact` verifies it constant-time and rejects a missing, expired, or tampered token with `422 FORM_TOKEN_INVALID`.
+
+### `POST /api/contact`
 
 Request:
 
@@ -407,14 +434,14 @@ Headers on every response: `X-Request-Id`, `Cache-Control: no-store` on `POST`, 
 ### Admin endpoints (Phase 3)
 
 - `POST /api/admin/session`, `DELETE /api/admin/session` — cookie session, `HttpOnly`, `Secure`, `SameSite=Strict`, 8 h absolute / 30 min idle expiry, argon2id verification, TOTP when enrolled, 5 attempts per 15 min per account and per IP.
-- `GET /api/admin/feedback?status=&subject=&from=&to=&q=&cursor=&limit=` — keyset pagination on `(created_at, id)`, `limit` capped at 100.
-- `PATCH /api/admin/feedback/:id` — status transition and note, written with `feedback_events` in one transaction.
-- `GET /api/admin/feedback.csv` — streamed export of the current filter, capped and audited.
+- `GET /api/admin/contact?status=&subject=&from=&to=&q=&cursor=&limit=` — keyset pagination on `(created_at, id)`, `limit` capped at 100.
+- `PATCH /api/admin/contact/:id` — status transition and note, written with `contact_events` in one transaction.
+- `GET /api/admin/contact.csv` — streamed export of the current filter, capped and audited.
 - `GET /api/admin/stats` — counts by status and subject, 7/30/90-day submission volume, and per-subject field usage.
 
 ## Email notifications
 
-Two transactional emails are sent per accepted submission, both queued through the outbox inside the same transaction that writes the feedback row:
+Two transactional emails are sent per accepted submission, both queued through the outbox inside the same transaction that writes the contact row:
 
 | Email | Recipient | Purpose |
 | --- | --- | --- |
@@ -438,7 +465,7 @@ All values come from the environment; `.env.example` carries placeholders only.
 | `POSTMARK_SERVER_TOKEN` | when provider is postmark | Server API token, scoped to the transactional stream |
 | `POSTMARK_MESSAGE_STREAM` | when provider is postmark | `outbound` in production, `outbound-test` in staging |
 | `ADMIN_NOTIFICATION_EMAIL` | yes | Venue inbox receiving every accepted submission; validated at boot, and the API refuses to start when it is missing or malformed |
-| `MAIL_FROM_EMAIL` | yes | From address, e.g. `feedback@popnsbeach.com` |
+| `MAIL_FROM_EMAIL` | yes | From address, e.g. `contact@popnsbeach.com` |
 | `MAIL_FROM_NAME` | yes | Display name, e.g. `POPNS Beach` |
 | `MAIL_REPLY_TO` | no | Defaults to `MAIL_FROM_EMAIL`; the admin notification overrides it with the guest's address |
 | `MAIL_BOUNCE_WEBHOOK_SECRET` | when webhooks are enabled | Shared secret for the Postmark webhook endpoint |
@@ -452,20 +479,20 @@ All values come from the environment; `.env.example` carries placeholders only.
 - Each template sets a hidden preheader, a real `<title>`, `role="presentation"` on layout tables, and semantic headings so screen readers announce structure.
 - Dark mode uses `prefers-color-scheme` plus `color-scheme: light dark`; Outlook gets MSO conditional comments only where a table needs them.
 - No tracking pixel, no link wrapping, no marketing footer, and no unsubscribe link: these are transactional messages, and tracking would contradict the privacy notice.
-- Guest-supplied text is HTML-escaped at render time and inserted as text nodes; the message renders in a block that preserves line breaks and is length-capped so a 4000-character message cannot break the layout.
+- Guest-supplied text is HTML-escaped at render time and inserted as text nodes, covering `message` and every `answers` value; the message renders in a block that preserves line breaks and is length-capped so a 48000-code-point message cannot break the layout.
 - Every template has a snapshot test asserting the rendered HTML contains the reference and subject label and no unescaped user input.
 
 ### Admin notification
 
-Subject line: `New feedback FB-7K3M9Q — Wait time`. The body carries the reference, subject label, name, email as a `mailto:` link, phone when present rendered in national format from the stored digits and `phone_country`, the message, the `source` (so a QR code is identifiable), the submission time in Asia/Dubai, the spam score when above zero, and a link to the admin record. `Reply-To` is the guest's address, so replying from the venue inbox goes straight back to them. `Message-Id` derives from the reference for threading.
+Subject line: `New contact FB-7K3M9Q — Wait time`. The body carries the reference, subject label, name, email as a `mailto:` link, phone when present rendered in national format from the stored digits and `phone_country`, the message, the `source` (so a QR code is identifiable), the submission time in Asia/Dubai, the spam score when above zero, and a link to the admin record. `Reply-To` is the guest's address, so replying from the venue inbox goes straight back to them. `Message-Id` derives from the reference for threading.
 
 ### Guest receipt
 
-Subject line: `We received your feedback — FB-7K3M9Q`. The body confirms receipt, repeats the reference, subject, and message as submitted, states the expected response window, links to `/privacy`, and gives the venue's contact address. It says plainly that the message is automated and that replying reaches the team. No rating request, no survey link, no marketing.
+Subject line: `We received your message — FB-7K3M9Q`. The body confirms receipt, repeats the reference, subject, and message as submitted, states the expected response window, links to `/privacy`, and gives the venue's contact address. It says plainly that the message is automated and that replying reaches the team. No rating request, no survey link, no marketing.
 
 ### Delivery semantics
 
-- Both rows are inserted into `outbox` inside the feedback transaction, keyed `feedback:<id>:admin` and `feedback:<id>:receipt`, with a unique index on `dedupe_key` so a retried request or a worker restart cannot double-send.
+- Both rows are inserted into `outbox` inside the contact transaction, keyed `contact:<id>:admin` and `contact:<id>:receipt`, with a unique index on `dedupe_key` so a retried request or a worker restart cannot double-send.
 - The worker claims rows with `SELECT … FOR UPDATE SKIP LOCKED`, so several API replicas can run it safely.
 - Retries use exponential backoff (1 min, 5 min, 30 min, 2 h, 6 h) and stop after 6 attempts, leaving the row unprocessed with `last_error` for the alert.
 - A provider 4xx that is not a rate limit (invalid address, suppressed recipient) is terminal: the row is marked failed and not retried.
@@ -483,8 +510,8 @@ Layered, cheapest checks first, no single point of failure, and no third-party s
 | 2. Time trap | `formToken` carries `iat`; submissions under 3 s or over 2 h are rejected | None | `422 FORM_TOKEN_INVALID` |
 | 3. Signed token | HMAC-SHA256 over `{v, iat, nonce, source}` with `FORM_TOKEN_SECRET`, verified constant-time | None | `422 FORM_TOKEN_INVALID` |
 | 4. Origin check | `Origin` and `Sec-Fetch-Site: same-origin` required on `POST` | None | `403 ORIGIN_REJECTED` |
-| 5. Rate limit | Traefik middleware: 10 req/min per IP on `/api/feedback`; app limiter: 5 submissions/hour per IP hash, 3/min per IP hash, 200/hour global | None for real guests | `429` with `Retry-After` |
-| 6. Dedupe | `sha256(subject + normalized message)` unique per UTC day | None | `200` with original reference |
+| 5. Rate limit | Traefik middleware: 10 req/min per IP on `/api/contact`; app limiter: 5 submissions/hour per IP hash, 3/min per IP hash, 200/hour global | None for real guests | `429` with `Retry-After` |
+| 6. Dedupe | `sha256(subject_slug + normalized message + lower(email))` unique per UTC day | None | `200` with original reference |
 | 7. Content heuristics | Score from link count, banned phrases, emoji-to-text ratio, repeated characters, all-caps ratio, known spam TLDs, message/name entropy | None | Score >= 6 quarantined as `spam`, 3-5 flagged for review |
 | 8. Turnstile | Invisible widget, server-side `siteverify`, enabled by flag | Invisible for most | `422` with a retry prompt |
 | 9. Reputation | Rolling count of `spam` rows per `ip_hash` in the last 24 h raises the threshold for that hash | None | Stricter scoring, then `429` |
@@ -496,7 +523,7 @@ Scoring weights (sum into `spam_score`, stored with `spam_reasons` for auditabil
 | More than 2 URLs in the message | +4 |
 | Known spam phrase or casino/pharma keyword | +5 |
 | Message under 15 characters with a URL | +4 |
-| Emoji ratio above 30% of grapheme clusters | +2 |
+| Emoji ratio above 30% of grapheme clusters, counted across `message` and every `answers` string value | +2 |
 | More than 40% uppercase characters | +1 |
 | Same character repeated 8+ times | +1 |
 | Name or message contains a phone-like or URL-like token in `name` | +3 |
@@ -505,20 +532,20 @@ Scoring weights (sum into `spam_score`, stored with `spam_reasons` for auditabil
 
 Thresholds: `0-2` accept as `new`; `3-5` accept as `new` with `spam_reasons` populated and a review flag in the admin inbox; `>= 6` store as `spam` and exclude from the inbox, stats, and notifications. Quarantined rows are retained for 30 days for tuning, then purged.
 
-Explicitly not used: IP blocklists as a primary gate (shared NAT and mobile carriers in Dubai would block real guests), email verification before accepting feedback (kills completion rate), and a visible CAPTCHA on first load (measurable drop-off for a beach venue's QR-code flow).
+Explicitly not used: IP blocklists as a primary gate (shared NAT and mobile carriers in Dubai would block real guests), email verification before accepting messages (kills completion rate), and a visible CAPTCHA on first load (measurable drop-off for a beach venue's QR-code flow).
 
 ## Validation rules
 
-Server-authoritative, mirrored in the client only for immediate feedback. The five guest inputs are validated against the subject's active `feedback_fields` rows, so a field's required flag, length bounds, and type come from data rather than hardcoded handler logic.
+Server-authoritative, mirrored in the client only for immediate validation. The five guest inputs are validated against the subject's active `contact_fields` rows, so a field's required flag, length bounds, and type come from data rather than hardcoded handler logic.
 
 | Field | Rule |
 | --- | --- |
-| `subject` | Required, must match an active `feedback_subjects.slug` |
+| `subject` | Required, must match an active `contact_subjects.slug` |
 | `name` | Required, 1-80 characters after trimming, Latin or Arabic letters only (see below) |
 | `email` | Required, single `@`, max 254, domain lowercased, `citext` compared (see below) |
 | `phone` | Optional, E.164 digits only, 7-15 digits, `phoneCountry` required when present |
 | `phoneCountry` | Optional ISO 3166-1 alpha-2, uppercase; required when `phone` is present |
-| `message` | Required, 10-4000 characters after trimming, Latin/Arabic letters, digits, and standard punctuation (see below) |
+| `message` | Required, 10-4000 grapheme clusters after trimming, Latin/Arabic letters, digits, standard punctuation, and emoji (see below); the database bound is 48000 code points to accommodate multi-codepoint emoji |
 | `answers` | Optional object; keys must exist in the subject's active field list, values validated by that field's `type`, `min_length`, `max_length`, and `options` |
 | `source` | Optional, `^[a-z0-9_-]{1,32}$`, defaults to `web`; QR codes pass `qr_table_<n>` |
 | `locale` | Server-derived from `Accept-Language`, `^[a-z]{2}(-[A-Z]{2})?$`, defaults to `en`; a client-supplied value is ignored |
@@ -539,7 +566,7 @@ Zod's built-in `.email()` is deliberately not used: it accepts addresses with mu
 6. Total length at most 254. The domain is lowercased; the local part keeps its case but is compared through `citext`.
 7. Disposable and role addresses (`mailinator.com`, `example.com`, `noreply@`) are scored, not rejected: they raise the spam score by 2 and are recorded in `spam_reasons`, so a real guest on an unusual provider is never blocked.
 
-The same function runs on the client for inline feedback, imported from a shared module so the two cannot drift.
+The same function runs on the client for inline validation, imported from a shared module so the two cannot drift.
 
 ### Name
 
@@ -560,7 +587,7 @@ Allowed characters are Latin and Arabic letters, combining marks, decimal digits
 - Emoji are accepted, including multi-codepoint sequences: ZWJ families (`👨‍👩‍👧‍👦`), regional-indicator flags (`🇦🇪`), skin-tone modifiers (`👍🏽`), variation selectors (`❤️`), and keycaps (`1️⃣`). `\p{Extended_Pictographic}` covers the pictographs, `\p{Emoji_Component}` and `\u200D` cover the joiners and components, and `\p{M}` covers the variation selectors.
 - Other symbol and script blocks still fail with `422`: Cyrillic, CJK, mathematical operators, and Braille are rejected, so the field stays scoped to the two supported scripts plus emoji.
 - CRLF and CR normalize to LF; runs of three or more newlines collapse to two.
-- Length 10-4000 after trimming and normalization, counted in grapheme clusters so a ZWJ family counts as one character rather than seven.
+- Length 10-4000 after trimming and normalization, counted in grapheme clusters so a ZWJ family counts as one character rather than seven. The database `CHECK` uses `char_length` (code points) with a 48000 upper bound: the longest standard emoji cluster is 11 code points (a four-person family with skin tones), so 4000 graphemes can reach 44000 code points, and 48000 leaves headroom. A 16000 bound would have rejected a valid 4000-grapheme emoji message.
 - Angle brackets are permitted because the value is escaped at render time in both the API response and the email templates; they are never interpreted as markup.
 - Emoji survive into both email parts: the HTML template renders them as text nodes with the system emoji font, and the plain-text part keeps the original codepoints. No emoji image sprites are used.
 
@@ -568,7 +595,7 @@ Allowed characters are Latin and Arabic letters, combining marks, decimal digits
 
 The phone input is three controls: a country dropdown with a flag, a UAE-only prefix dropdown, and a number field.
 
-- Country list comes from `GET /api/feedback/countries`, generated server-side from `libphonenumber-js` metadata: `iso2`, English name, dial code, and a flag emoji derived from the ISO code's regional indicator pair. Cached with an `ETag` like the subjects endpoint, so the client bundle carries no country table.
+- Country list comes from `GET /api/contact/countries`, generated server-side from `libphonenumber-js` metadata: `iso2`, English name, dial code, and a flag emoji derived from the ISO code's regional indicator pair. Cached with an `ETag` like the subjects endpoint, so the client bundle carries no country table.
 - Flags render as emoji by default, which costs no bytes and no image requests. Where the platform does not render flag emoji (notably Chrome on Windows), a `@supports` fallback shows the ISO code as text. `flag-icons` is the documented alternative if real flags are required on every platform, at the cost of an extra stylesheet.
 - `intl-tel-input` is the alternative if a fully featured widget is wanted later; it is rejected for now because its bundle would break the 20 KB page budget for a single optional field.
 
@@ -608,22 +635,22 @@ Every rejection returns the field key and a human message, never a regex or a st
 
 ## Frontend plan
 
-New page `feedback.html`, served at `/feedback`, reusing `popns_resets.css` and `popns_custom.css` plus one new `popns_feedback.css`. No framework, no bundler, one deferred ES module `popns_feedback.js`.
+New page `contact.html`, served at `/contact`, reusing `popns_resets.css` and `popns_custom.css` plus one new `popns_contact.css`. No framework, no bundler, one deferred ES module `popns_contact.js`.
 
 Markup requirements:
 
-- `<form method="post" action="/api/feedback" novalidate>` so the page still degrades to a normal POST if JavaScript fails, with the API returning JSON that the error page explains.
+- `<form method="post" action="/api/contact" novalidate>` so the page still degrades to a normal POST if JavaScript fails, with the API returning JSON that the error page explains.
 - `<label for>` on every control, `aria-describedby` for hints and errors, `aria-invalid` toggled on failure.
 - Subject as a native `<select>` with a placeholder `<option value="" disabled selected>Choose a subject</option>`, populated from the API; a `<noscript>` fallback lists the seeded subjects as static options.
 - The four remaining inputs are rendered from the selected subject's `fields` array, in `sort_order`, using a small renderer that maps `type` to a native control: `text`/`email`/`tel` to `<input>`, `textarea` to `<textarea>`, `select` to `<select>` with its `options`, `rating` to a radio group, `date` to `<input type="date">`, `checkbox` to a single checkbox. Re-rendering on subject change preserves already-typed values for keys that still exist, and announces the change politely.
 - Field labels, `required`, `minlength`, `maxlength`, `placeholder`, `autocomplete`, and `inputmode` all come from the field row, so a data change alters the form without touching the module.
 - The `tel` field renders as a three-part control: a country `<select>` with flag, a UAE-only prefix `<select>`, and a digits-only number input. The prefix select is inserted and removed as the country changes, and the number input's `maxlength` switches between 7 for `AE` and 15 otherwise. Each part carries its own `<label>` or `aria-label`, and the group is wrapped in a `<fieldset>` with a `<legend>` of "Phone (optional)" so screen readers announce it as one control.
-- Country and prefix lists come from `GET /api/feedback/countries`; the client holds no country table. The prefix list is filtered to `mobilePrefixes` for the selected country, so a new UAE allocation is a data change.
+- Country and prefix lists come from `GET /api/contact/countries`; the client holds no country table. The prefix list is filtered to `mobilePrefixes` for the selected country, so a new UAE allocation is a data change.
 - Error summary at the top of the form on submit failure, `role="alert"`, each entry linking to its field, focus moved to the summary.
 - Success state replaces the form with the receipt reference, a "what happens next" line, and a link back to the menu; `aria-live="polite"` announces it.
 - Submit button disabled only while a request is in flight, with `aria-busy` on the form and a spinner that respects `prefers-reduced-motion`.
 - `autocomplete` set correctly (`name`, `email`, `tel`), `inputmode="email"`/`"tel"` where relevant, 44 px minimum touch targets via the existing `--size-control`.
-- Hidden honeypot field and hidden `formToken`/`source` inputs injected by the module from a `GET /api/feedback/token` response, so the token is never baked into cached HTML.
+- Hidden honeypot field and hidden `formToken`/`source` inputs injected by the module from a `GET /api/contact/token` response, so the token is never baked into cached HTML.
 
 CSS constraints, inherited from `MAIN_PLAN.md`:
 
@@ -639,19 +666,19 @@ Performance budget for the page: HTML + CSS + JS <= 20 KB compressed, no third-p
 - No consent checkbox, to keep the form at five inputs: a visible line above the submit button links to `/privacy` and states that sending the form records consent, and `consent_privacy` is written as `true` with the submission timestamp.
 - Privacy notice states purpose (service recovery and menu improvement), legal basis (consent), retention period, and contact for requests.
 - UAE PDPL (Federal Decree-Law No. 45 of 2021) obligations covered: purpose limitation, minimisation (phone optional, no tracking or profiling fields), storage limitation, and a documented request channel. GDPR-compatible wording for EU visitors since the venue serves tourists.
-- No analytics or advertising cookies on `/feedback`; the session cookie exists only for admin routes.
+- No analytics or advertising cookies on `/contact`; the session cookie exists only for admin routes.
 - Retention: `spam` rows purged after 30 days; `resolved`/`archived` rows purged or anonymised after 24 months; `ip_hash` and `user_agent` nulled after 90 days by the same job.
-- Data-subject requests: `DELETE /api/feedback/:reference` with the reference plus matching email, or an admin action, hard-deletes the row and cascades its events.
+- Data-subject requests: `DELETE /api/contact/:reference` with the reference plus matching email, or an admin action, hard-deletes the row and cascades its events.
 - Backups inherit the retention window; the restore runbook documents how to purge a single subject from a dump.
 
 ## Security
 
 - Parameterised queries only through Kysely; no string-built SQL.
 - All user text rendered with `textContent`, never `innerHTML`; the API returns JSON, never HTML.
-- Strict CSP on `/feedback`: `default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`. Turnstile adds only `https://challenges.cloudflare.com` to `script-src` and `frame-src` when enabled.
+- Strict CSP on `/contact`: `default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`. Turnstile adds only `https://challenges.cloudflare.com` to `script-src` and `frame-src` when enabled.
 - `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` denying camera/microphone/geolocation, `Cross-Origin-Opener-Policy: same-origin`.
 - Secrets (`DATABASE_URL`, `FORM_TOKEN_SECRET`, `IP_HASH_SECRET`, `TURNSTILE_SECRET`, `POSTMARK_SERVER_TOKEN`, `MAIL_BOUNCE_WEBHOOK_SECRET`) come from the environment or Docker secrets, never from the repo; `.env.example` holds placeholders only.
-- Admin surface: argon2id, TOTP, per-account and per-IP login throttling, session id stored as a hash, absolute and idle expiry, `SameSite=Strict`, CSRF double-submit token on state-changing admin routes.
+- Admin surface: argon2id, TOTP, per-account and per-IP login throttling, session id stored as a hash, absolute and idle expiry, `SameSite=Strict`. No double-submit CSRF cookie: `SameSite=Strict` plus the `Origin`/`Sec-Fetch-Site` check already applied to state-changing routes covers the same ground, and a second token adds a failure mode without adding protection.
 - Dependency hygiene: `npm ci` with a committed lockfile, `npm audit --omit=dev` in CI, Dependabot or Renovate for updates, image digests pinned.
 - Least privilege: the API connects as a role with `INSERT`/`SELECT`/`UPDATE` on the app tables only; migrations use a separate owner role.
 
@@ -675,7 +702,7 @@ services:
     image: nginx:alpine
     volumes:
       - ./index.html:/usr/share/nginx/html/index.html:ro
-      - ./feedback.html:/usr/share/nginx/html/feedback.html:ro
+      - ./contact.html:/usr/share/nginx/html/contact.html:ro
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./assets:/usr/share/nginx/html/assets:ro
       - ./menu_imgs:/usr/share/nginx/html/menu_imgs:ro
@@ -755,15 +782,20 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
-    location = /feedback { try_files /feedback.html =404; }
+    location = /contact { try_files /contact.html =404; }
     location = /index.html { return 301 /; }
 
     location / {
         try_files $uri $uri.html $uri/ =404;
     }
 
-    location ~* \.(css|js|csv|jpg|jpeg|png|svg|webp|woff2)$ {
+    location ~* \.(jpg|jpeg|png|svg|webp|woff2)$ {
         add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    location ~* \.(css|js|csv)$ {
+        add_header Cache-Control "public, max-age=300, must-revalidate";
         try_files $uri =404;
     }
 
@@ -775,8 +807,8 @@ server {
 Operational notes:
 
 - `migrate` must run to completion before `api` serves traffic; the API also refuses to start when the schema version is behind, so a forgotten migration fails loudly instead of 500-ing per request.
-- The static router keeps priority below the `/api` router; verify with `curl -I https://popnsbeach.com/api/healthz` and `curl -I https://popnsbeach.com/feedback`.
-- CSV and menu data keep revalidation caching; only hashed assets get `immutable`.
+- The static router keeps priority below the `/api` router; verify with `curl -I https://popnsbeach.com/api/healthz` and `curl -I https://popnsbeach.com/contact`.
+- CSV and menu data keep revalidation caching (`max-age=300, must-revalidate`); only content-hashed images and fonts get `immutable`. Unhashed `.css` and `.js` must not be immutable, or a deploy would leave guests on stale assets.
 - Rollback: `docker compose up -d --no-deps api@<previous-digest>` plus a forward migration; the database volume is never recreated in place.
 
 ## Testing strategy
@@ -786,7 +818,7 @@ Operational notes:
 - Email: Mailpit in the Compose test profile as the SMTP adapter target, asserting exactly two messages per accepted submission, correct `To`/`Reply-To`/`Subject`, and no email for spam or honeypot rows. Template snapshot tests for both MJML outputs, plus a webhook test that a hard bounce writes `email_suppression` and suppresses the next receipt.
 - Contract: subjects endpoint `ETag`/`304` and cache headers.
 - E2E (Playwright): fill and submit the five-input form on a 390x844 viewport, keyboard-only path, error summary focus, success receipt, a subject switch that re-renders fields while preserving typed values, and a Turnstile-enabled run behind a flag.
-- Accessibility: axe on `/feedback` in default, error, and success states; zero serious or critical violations.
+- Accessibility: axe on `/contact` in default, error, and success states; zero serious or critical violations.
 - Load: 50 concurrent submissions against staging to confirm pool sizing and that rate limits engage before the database does.
 - Migration: `migrate:up` then `migrate:down` on a scratch database in CI.
 
@@ -795,11 +827,11 @@ Operational notes:
 1. Confirm the open decisions below; freeze the subject list, the per-subject field definitions, and the privacy notice wording.
 2. Scaffold `api/` (TypeScript, Fastify, Zod, Kysely, `node-pg-migrate`), Dockerfile, `.env.example`, and the `db`/`migrate`/`api` Compose services; get `/healthz` and `/readyz` green locally.
 3. Write migrations for the schema above plus the subject and field seed; verify up/down on a scratch database.
-4. Implement `GET /api/feedback/subjects` returning each subject with its active fields, `GET /api/feedback/countries`, and `GET /api/feedback/token`, with caching and `ETag`.
-5. Implement `POST /api/feedback`: subject resolution, dynamic field validation against `feedback_fields`, origin check, token verify, honeypot, dedupe, rate limit, spam scoring, transactional insert with `feedback_events` and `outbox`.
-6. Build `feedback.html`, `popns_feedback.css`, and `popns_feedback.js` with the field renderer; wire loading, error, and success states; keep the single media query rule.
+4. Implement `GET /api/contact/subjects` returning each subject with its active fields, `GET /api/contact/countries`, and `GET /api/contact/token`, with caching and `ETag`.
+5. Implement `POST /api/contact`: subject resolution, dynamic field validation against `contact_fields`, origin check, token verify, honeypot, dedupe, rate limit, spam scoring, transactional insert with `contact_events` and `outbox`.
+6. Build `contact.html`, `popns_contact.css`, and `popns_contact.js` with the field renderer; wire loading, error, and success states; keep the single media query rule.
 7. Add the `Mailer` interface and Postmark adapter, the MJML templates and their build step, the outbox worker with `SKIP LOCKED` claiming and backoff, and the bounce webhook; verify retry and dead-letter behaviour with a forced provider failure.
-8. Add nginx `try_files`, Traefik `/api` router, CSP and security headers; verify `/feedback` and `/api/healthz` over TLS.
+8. Add nginx `try_files`, Traefik `/api` router, CSP and security headers; verify `/contact` and `/api/healthz` over TLS.
 9. Add retention and cleanup jobs (spam purge, PII nulling, rate-limit counter sweep) as a scheduled container or host cron.
 10. Add CI (typecheck, lint, unit, integration, migration dry-run, axe) and the backup/restore runbook.
 11. Phase 3: admin session, inbox with filters and keyset pagination, status workflow with audit events, CSV export, stats, and field-definition editing.
@@ -807,10 +839,10 @@ Operational notes:
 
 ## Acceptance checks
 
-- `/feedback` loads directly and survives a refresh, with no `.html` in the URL; `/index.html` redirects to `/`.
+- `/contact` loads directly and survives a refresh, with no `.html` in the URL; `/index.html` redirects to `/`.
 - The form renders exactly five inputs: subject dropdown, name, email, phone, message. Only phone is optional; submitting with phone empty returns `201`.
 - The subject dropdown is populated from the database, ordered by `sort_order`, and excludes inactive subjects; adding a subject row makes it appear without a code change.
-- The four non-subject inputs render from that subject's `feedback_fields` rows in `sort_order`; setting `is_active = false` on one row removes it from the form on the next load with no deploy.
+- The four non-subject inputs render from that subject's `contact_fields` rows in `sort_order`; setting `is_active = false` on one row removes it from the form on the next load with no deploy.
 - Flipping `is_required` on a field row changes both the client's `required` attribute and the server's rejection behaviour for that subject.
 - A payload containing an `answers` key absent from the subject's active field list is rejected with `422` and no row is written.
 - A valid submission returns `201` with a reference, and the row is visible in Postgres with the correct subject, name, email, phone, message, `consent_privacy = true`, and `source`.
@@ -828,12 +860,17 @@ Operational notes:
 - With `phoneCountry = AE`, a 6-digit or 8-digit number, or a prefix outside the list, is rejected with the documented message.
 - With `phoneCountry = GB`, no prefix dropdown renders, and `020 7946 0958` stores as `442079460958`.
 - A stored phone value contains digits only, matching `^[1-9][0-9]{6,14}$`, and a row with a phone but no `phone_country` is rejected by the database.
-- `GET /api/feedback/countries` returns ISO code, name, dial code, and flag for every supported country, with an `ETag` and `304` on revalidation.
+- `GET /api/contact/countries` returns ISO code, name, dial code, and flag for every supported country, with an `ETag` and `304` on revalidation.
+- `GET /api/contact/token` returns a token with `Cache-Control: no-store`, and a `POST` using a token older than 2 hours or tampered is rejected with `422 FORM_TOKEN_INVALID`.
+- A 4000-grapheme message built from ZWJ family emoji passes Zod and inserts without a database check violation, confirming the 48000 code-point bound is sufficient; a 48001 code-point message is rejected.
+- Adding a row to `contact_countries` with a new `mobile_prefixes` entry makes that prefix appear in the UAE dropdown with no code change; a non-digit prefix is rejected by the table check.
+- `.css`, `.js`, and `.csv` responses carry `max-age=300, must-revalidate`, while images and fonts carry `immutable`.
+- An `answers` value containing a URL or casino keyword raises `spam_score` and appears in `spam_reasons`, and an `answers` value containing `<script>` is escaped in the admin email.
 - Keyboard-only completion works end to end, the error summary receives focus, and axe reports zero serious or critical violations in default, error, and success states.
 - Project CSS still contains exactly one width-based media query, and the form is usable at 320 px, 390 px portrait, landscape mobile, tablet, and desktop without horizontal overflow.
 - The page's HTML + CSS + JS stays at or below 20 KB compressed with Turnstile disabled.
 - `docker compose up` from a clean volume brings up `db`, runs `migrate` to completion, and leaves `api` healthy; `readyz` returns `503` while the database is down and recovers without a restart.
-- A forced provider failure leaves the feedback row committed and both outbox rows pending, and the worker delivers them after the provider recovers.
+- A forced provider failure leaves the contact row committed and both outbox rows pending, and the worker delivers them after the provider recovers.
 - An accepted submission produces exactly two emails: one to `ADMIN_NOTIFICATION_EMAIL` with `Reply-To` set to the guest's address, and one receipt to the guest. A quarantined spam row and a honeypot hit produce none.
 - Changing `ADMIN_NOTIFICATION_EMAIL` in the environment and restarting redirects the admin notification with no code change; an empty or malformed value stops the API from starting with a clear error.
 - Both templates render with images blocked, at 320 px and 600 px, in light and dark mode, and their plain-text parts contain the reference and message.
