@@ -15,10 +15,10 @@
     gap: calc(var(--space) * 2);
     margin: 0 calc(var(--space) * 2);
     max-width: 100%;
-    background: #a24540;
-    padding: 20px;
-    color: white;
-    border-radius: 20px;
+    /* background: #a24540; */
+    /* padding: 20px; */
+    /* color: white; */
+    /* border-radius: 20px; */
 }
 
 .contact_form[hidden],
