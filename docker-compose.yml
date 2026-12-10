@@ -94,6 +94,8 @@ services:
     image: nginx:1.27-alpine
     restart: unless-stopped
     ports:
+      # 80 is what the VPS serves publicly; 8080 stays for local preview.
+      - "80:80"
       - "8080:80"
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
