@@ -29,7 +29,7 @@
           We received your message
         </mj-text>
         <mj-text css-class="text">
-          Thank you, {{name}}.</strong>.
+          Thank you, {{name}}.
         </mj-text>
         <mj-text css-class="text">
           <strong>Subject:</strong> {{subjectLabel}}<br />

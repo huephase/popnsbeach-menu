@@ -100,7 +100,7 @@ test('templates escape interpolated values', () => {
   assert.equal(rendered.subject, 'New contact FB-ABC123 — General feedback');
 });
 
-test('receipt template carries the reference and privacy link', () => {
+test('receipt carries no reference, and shows the logo and privacy link in html', () => {
   const rendered = renderEmail('guest-receipt', {
     reference: 'FB-XYZ789',
     subjectLabel: 'Service & staff',
@@ -109,9 +109,17 @@ test('receipt template carries the reference and privacy link', () => {
     receivedAt: '1 Dec 2026',
     privacyUrl: 'https://popnsbeach.com/privacy',
     contactEmail: 'contact@popnsbeach.com',
+    logoUrl: 'https://popnsbeach.com/assets/imgs/popns_beach_logo_web_1000.png',
   });
-  assert.equal(rendered.subject, 'We received your message — FB-XYZ789');
-  assert.equal(rendered.html.includes('FB-XYZ789'), true);
+  assert.equal(rendered.subject, 'We received your message');
+  assert.equal(rendered.text.includes('FB-XYZ789'), false);
+  assert.equal(rendered.html.includes('FB-XYZ789'), false);
+  assert.equal(rendered.text.includes('{{reference}}'), false);
+  assert.equal(rendered.html.includes('{{reference}}'), false);
+  assert.equal(
+    rendered.html.includes('https://popnsbeach.com/assets/imgs/popns_beach_logo_web_1000.png'),
+    true,
+  );
   assert.equal(rendered.html.includes('https://popnsbeach.com/privacy'), true);
 });
 

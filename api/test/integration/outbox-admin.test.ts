@@ -88,7 +88,9 @@ test('the worker delivers queued mail and marks rows processed', async () => {
 
   const receipt = mailer.sent.find((message) => message.to === 'sara@example.org');
   assert.ok(receipt);
-  assert.match(receipt.text, new RegExp(reference));
+  assert.equal(receipt.subject, 'We received your message');
+  assert.equal(receipt.text.includes(reference), false);
+  assert.equal(receipt.html.includes(reference), false);
 
   const rows = await db.selectFrom('outbox').selectAll().execute();
   assert.equal(rows.every((row) => row.processed_at !== null), true);

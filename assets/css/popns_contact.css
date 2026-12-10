@@ -14,7 +14,11 @@
     display: grid;
     gap: calc(var(--space) * 2);
     margin: 0 calc(var(--space) * 2);
-    max-width: 46rem;
+    max-width: 100%;
+    background: #a24540;
+    padding: 20px;
+    color: white;
+    border-radius: 20px;
 }
 
 .contact_form[hidden],
@@ -240,6 +244,13 @@
 
 .contact_success a {
     color: var(--color-terracotta);
+    background: var(--color-ivory);
+    padding: 5px 10px;
+    border-radius: 10px;
+}
+
+.contact_success h2, .contact_success p, .contact_success a {
+    color: var(--color-ivory);
 }
 
 .contact_noscript {

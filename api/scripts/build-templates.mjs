@@ -7,12 +7,12 @@ const outputPath = new URL('../src/mail/templates/compiled.json', import.meta.ur
 
 const subjects = {
   'admin-notification': 'New contact {{reference}} — {{subjectLabel}}',
-  'guest-receipt': 'We received your message — {{reference}}',
+  'guest-receipt': 'We received your message',
 };
 
 const requiredPlaceholders = {
   'admin-notification': ['{{reference}}', '{{message}}'],
-  'guest-receipt': ['{{reference}}', '{{message}}', '{{logoUrl}}'],
+  'guest-receipt': ['{{message}}', '{{logoUrl}}'],
 };
 
 const files = readdirSync(templatesDir)

@@ -191,6 +191,12 @@ div#popns_main {
     text-underline-offset: var(--text-underline-offset);
 }
 
+.popns_nav img {
+    border: 1px solid;
+    border-radius: 20px;
+    margin: 10px 0;
+}
+
 body.popns_menu_open {
     overflow: hidden;
 }

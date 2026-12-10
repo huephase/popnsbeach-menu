@@ -13,7 +13,6 @@ const submitButton = document.querySelector('#contact_submit');
 const summary = document.querySelector('#contact_error_summary');
 const summaryList = document.querySelector('#contact_error_list');
 const successBox = document.querySelector('#contact_success');
-const referenceOutput = document.querySelector('#contact_reference');
 
 const state = {
     subjects: [],
@@ -506,7 +505,7 @@ async function submit(event) {
         const body = await response.json().catch(() => ({}));
 
         if (response.ok) {
-            referenceOutput.textContent = body.reference ?? '';
+            console.info('✅✅✅✅✅✅ - [CONTACT-FORM] message accepted status=' + response.status);
             form.hidden = true;
             summary.hidden = true;
             successBox.hidden = false;
@@ -528,7 +527,8 @@ async function submit(event) {
             return;
         }
         showFormError(body.error?.message ?? 'We could not send your message. Please try again.');
-    } catch {
+    } catch (error) {
+        console.error('❗❗❗❗❗❗ - [CONTACT-FORM] submit failed before a usable response', error);
         showFormError('We could not reach the server. Please check your connection and try again.');
     } finally {
         setBusy(false);

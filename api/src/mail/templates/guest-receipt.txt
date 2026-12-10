@@ -1,6 +1,6 @@
 We received your message
 
-Thank you, {{name}}. Your reference is {{reference}}.
+Thank you, {{name}}.
 
 Subject: {{subjectLabel}}
 Sent: {{receivedAt}}
