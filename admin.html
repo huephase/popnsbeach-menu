@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="icon" type="image/png" href="assets/imgs/favicon.png">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="assets/css/popns_resets.css">
+	<link rel="stylesheet" href="assets/css/popns_custom.css">
+	<link rel="stylesheet" href="assets/css/popns_admin.css">
+	<title>Contact inbox — POPNS Beach</title>
+	<meta name="robots" content="noindex, nofollow">
+</head>
+<body>
+	<div id="popns_main">
+		<main class="content admin_content">
+			<div class="page_title">
+				<h1>CONTACT INBOX</h1>
+			</div>
+
+			<section id="admin_login" class="admin_login" hidden>
+				<form id="admin_login_form" class="admin_form" novalidate>
+					<div class="admin_field">
+						<label for="admin_email">Email</label>
+						<input id="admin_email" name="email" type="email" autocomplete="username" required>
+					</div>
+					<div class="admin_field">
+						<label for="admin_password">Password</label>
+						<input id="admin_password" name="password" type="password" autocomplete="current-password" required>
+					</div>
+					<div class="admin_field">
+						<label for="admin_totp">Authenticator code (if enrolled)</label>
+						<input id="admin_totp" name="totp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+					</div>
+					<p id="admin_login_error" class="admin_error" role="alert" hidden></p>
+					<button class="admin_button" type="submit">Sign in</button>
+				</form>
+			</section>
+
+			<section id="admin_app" hidden>
+				<div class="admin_toolbar">
+					<form id="admin_filters" class="admin_filters">
+						<label class="admin_filter">
+							<span>Status</span>
+							<select id="admin_status" name="status">
+								<option value="">All</option>
+								<option value="new">New</option>
+								<option value="triaged">Triaged</option>
+								<option value="in_progress">In progress</option>
+								<option value="resolved">Resolved</option>
+								<option value="archived">Archived</option>
+								<option value="spam">Spam</option>
+							</select>
+						</label>
+						<label class="admin_filter">
+							<span>Subject</span>
+							<select id="admin_subject" name="subject">
+								<option value="">All</option>
+							</select>
+						</label>
+						<label class="admin_filter">
+							<span>Search</span>
+							<input id="admin_q" name="q" type="search" placeholder="Name, email, reference">
+						</label>
+						<button class="admin_button" type="submit">Apply</button>
+						<a class="admin_button admin_button_secondary" id="admin_export" href="/api/admin/contact.csv">Export CSV</a>
+						<button class="admin_button admin_button_secondary" type="button" id="admin_signout">Sign out</button>
+					</form>
+				</div>
+
+				<div id="admin_stats" class="admin_stats" aria-live="polite"></div>
+				<p id="admin_message" class="admin_message" role="status" aria-live="polite" hidden></p>
+
+				<ul id="admin_list" class="admin_list"></ul>
+				<button class="admin_button admin_button_secondary" type="button" id="admin_more" hidden>Load more</button>
+			</section>
+		</main>
+	</div>
+
+	<script type="module" src="assets/js/popns_admin.js"></script>
+</body>
+</html>

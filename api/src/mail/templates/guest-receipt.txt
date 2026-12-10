@@ -1,0 +1,17 @@
+We received your message
+
+Thank you, {{name}}. Your reference is {{reference}}.
+
+Subject: {{subjectLabel}}
+Sent: {{receivedAt}}
+
+Your message:
+{{message}}
+
+Our team reads every message and aims to reply within two working days.
+If you need to add anything, reply to this email and it reaches us.
+
+This message is automated. How we handle your details: {{privacyUrl}}
+Questions: {{contactEmail}}
+
+POPNS Beach — made for life by the beach.

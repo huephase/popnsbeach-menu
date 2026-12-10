@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="icon" type="image/png" href="assets/imgs/favicon.png">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,100..900;1,100..900&family=Oooh+Baby&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="assets/css/popns_resets.css">
+	<link rel="stylesheet" href="assets/css/popns_custom.css">
+	<link rel="stylesheet" href="assets/css/popns_contact.css">
+	<title>Contact — POPNS Beach</title>
+	<meta name="description" content="Tell POPNS Beach about your visit. We read every message.">
+	<meta property="og:title" content="Contact — POPNS Beach">
+	<meta property="og:description" content="Tell POPNS Beach about your visit. We read every message.">
+	<meta property="og:type" content="website">
+	<meta property="og:url" content="https://popnsbeach.com/contact">
+	<meta property="og:image" content="assets/imgs/POPNS-OG-IMAGE.jpg">
+	<meta property="og:image:alt" content="POPNS Beach">
+	<meta property="og:site_name" content="POPNS Beach">
+</head>
+<body>
+	<div id="popns_main">
+
+		<header class="popns_header">
+			<div class="popns_logo">
+				<a href="/" aria-label="POPNS Beach home">
+					<img src="assets/imgs/popns_beach_logo_web.svg" alt="POPNS Logo" width="200" height="100">
+				</a>
+			</div>
+			<button class="popns_menu_toggle" type="button" aria-label="Open menu" aria-controls="popns_menu" aria-expanded="false">
+				<svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+					<path d="M0.5 7h23M0.5 12h23M0.5 17h23" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+				</svg>
+			</button>
+		</header>
+
+		<dialog class="popns_menu" id="popns_menu" aria-label="Main menu">
+			<button class="popns_menu_close" type="button" aria-label="Close menu" autofocus>
+				<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+					<path d="m6 6 12 12M6 18 18 6" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+				</svg>
+			</button>
+			<nav class="popns_nav" aria-label="Main navigation">
+				<ul>
+					<li><a href="/">Menu</a></li>
+					<li><a href="/contact" aria-current="page">Contact</a></li>
+					<li><a href="https://maps.app.goo.gl/YPPEhrbHY7mCTv9RA" target="_blank" rel="noopener noreferrer">Find us</a></li>
+				</ul>
+			</nav>
+		</dialog>
+
+		<main class="content contact_content">
+			<div class="page_title">
+				<h1>CONTACT</h1>
+			</div>
+
+			<p class="contact_intro">
+				Please reach us through the form below. We read every message and aim to reply as soon as possible.
+			</p>
+
+			<div id="contact_error_summary" class="contact_error_summary" role="alert" tabindex="-1" hidden>
+				<h2 class="contact_error_summary_title">Please check the form</h2>
+				<ul id="contact_error_list"></ul>
+			</div>
+
+			<form id="contact_form" class="contact_form" method="post" action="/api/contact" novalidate aria-busy="false">
+				<div class="contact_field">
+					<label for="contact_subject">Subject</label>
+					<select id="contact_subject" name="subject" required aria-describedby="contact_subject_help">
+						<option value="" disabled selected>Choose a subject</option>
+						<noscript>
+							<option value="general-feedback">General feedback</option>
+							<option value="service">Service &amp; staff</option>
+							<option value="events">Events &amp; bookings</option>
+							<option value="careers">Careers</option>
+							<option value="suppliers">Suppliers &amp; vendors</option>
+						</noscript>
+					</select>
+					<p class="contact_help" id="contact_subject_help">Pick the closest match so your message reaches the right team.</p>
+				</div>
+
+				<div id="contact_fields" class="contact_fields"></div>
+
+				<div class="contact_honeypot" aria-hidden="true">
+					<label for="contact_website">Website</label>
+					<input id="contact_website" name="website" type="text" tabindex="-1" autocomplete="off">
+				</div>
+
+				<input type="hidden" id="contact_source" name="source" value="web">
+				<input type="hidden" id="contact_token" name="formToken" value="">
+
+				<p class="contact_consent">
+					By sending this form you agree that we may use your details to respond to your message.
+					Read the <a href="/privacy">privacy notice</a>.
+				</p>
+
+				<button class="contact_submit" type="submit" id="contact_submit">
+					<span class="contact_submit_label">Send message</span>
+					<span class="contact_spinner" aria-hidden="true"></span>
+				</button>
+			</form>
+
+			<div id="contact_success" class="contact_success" aria-live="polite" hidden>
+				<h2>Thank you</h2>
+				<p>Your message is with us. We aim to reply as soon as possible.</p>
+				<p><a href="/">Back to the menu</a></p>
+			</div>
+
+			<noscript>
+				<p class="contact_noscript">
+					This form needs JavaScript to send. You can also email us at
+					<a href="mailto:contact@popnsbeach.com">contact@popnsbeach.com</a>.
+				</p>
+			</noscript>
+		</main>
+	</div>
+
+	<script src="assets/js/popns_menu.js" defer></script>
+	<script type="module" src="assets/js/popns_contact.js"></script>
+</body>
+</html>

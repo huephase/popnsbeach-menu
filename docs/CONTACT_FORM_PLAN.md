@@ -285,16 +285,11 @@ Seed set (`is_active = true`):
 
 | slug | label |
 | --- | --- |
-| `food-drink` | Food & drink |
+| `general-feedback` | General feedback |
 | `service` | Service & staff |
-| `wait-time` | Wait time |
-| `cleanliness` | Cleanliness & facilities |
-| `ambience` | Ambience & music |
-| `pricing` | Pricing & value |
 | `events` | Events & bookings |
-| `accessibility` | Accessibility |
-| `website-menu` | Website & menu |
-| `other` | Something else |
+| `careers` | Careers |
+| `suppliers` | Suppliers & vendors |
 
 Adding a subject is a data change (migration or admin UI in Phase 3), never a code change. Deactivating a subject hides it from the dropdown while keeping historical rows valid, because `contact.subject_id` references the row rather than the slug.
 
@@ -331,8 +326,8 @@ Base path `/api`. JSON only, `Content-Type: application/json`, body limit 16 KB,
 {
   "subjects": [
     {
-      "slug": "wait-time",
-      "label": "Wait time",
+      "slug": "general-feedback",
+      "label": "General feedback",
       "fields": [
         { "key": "name", "label": "Name", "type": "text", "required": true, "autocomplete": "name", "maxLength": 80 },
         { "key": "email", "label": "Email", "type": "email", "required": true, "autocomplete": "email", "maxLength": 254 },
@@ -379,7 +374,7 @@ Request:
 
 ```json
 {
-  "subject": "wait-time",
+  "subject": "general-feedback",
   "name": "Sara",
   "email": "sara@example.com",
   "phone": null,
@@ -484,7 +479,7 @@ All values come from the environment; `.env.example` carries placeholders only.
 
 ### Admin notification
 
-Subject line: `New contact FB-7K3M9Q — Wait time`. The body carries the reference, subject label, name, email as a `mailto:` link, phone when present rendered in national format from the stored digits and `phone_country`, the message, the `source` (so a QR code is identifiable), the submission time in Asia/Dubai, the spam score when above zero, and a link to the admin record. `Reply-To` is the guest's address, so replying from the venue inbox goes straight back to them. `Message-Id` derives from the reference for threading.
+Subject line: `New contact FB-7K3M9Q — General feedback`. The body carries the reference, subject label, name, email as a `mailto:` link, phone when present rendered in national format from the stored digits and `phone_country`, the message, the `source` (so a QR code is identifiable), the submission time in Asia/Dubai, the spam score when above zero, and a link to the admin record. `Reply-To` is the guest's address, so replying from the venue inbox goes straight back to them. `Message-Id` derives from the reference for threading.
 
 ### Guest receipt
 

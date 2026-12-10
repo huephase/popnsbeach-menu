@@ -1,0 +1,20 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+npm-debug.log*
+*.tsbuildinfo
+
+# Build output
+api/dist/
+api/coverage/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/

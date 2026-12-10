@@ -1,0 +1,16 @@
+New contact {{reference}}
+
+Subject: {{subjectLabel}}
+Name: {{name}}
+Email: {{email}}
+Phone: {{phone}}
+Source: {{source}}
+Received: {{receivedAt}}
+Spam score: {{spamScore}}
+
+Message:
+{{message}}
+
+Open the record: {{adminUrl}}
+
+Reply to this email to answer the guest directly.

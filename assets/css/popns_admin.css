@@ -1,0 +1,258 @@
+.admin_content {
+    padding-bottom: calc(var(--space) * 6);
+}
+
+.admin_login,
+.admin_app {
+    margin: 0 calc(var(--space) * 2);
+    max-width: 72rem;
+}
+
+.admin_form {
+    display: grid;
+    gap: calc(var(--space) * 2);
+    max-width: 24rem;
+}
+
+.admin_field {
+    display: grid;
+    gap: calc(var(--space) * 0.5);
+}
+
+.admin_field label,
+.admin_filter span {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-olive);
+}
+
+.admin_field input,
+.admin_filter input,
+.admin_filter select,
+.admin_note {
+    min-height: var(--size-control);
+    padding: calc(var(--space) * 0.5) var(--space);
+    border: 1px solid var(--color-sage);
+    border-radius: 4px;
+    background-color: #fff;
+    color: var(--text-color);
+    font-size: 0.9rem;
+}
+
+.admin_button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--size-control);
+    padding: calc(var(--space) * 0.5) calc(var(--space) * 1.5);
+    border: 1px solid var(--color-olive);
+    border-radius: 4px;
+    background-color: var(--color-olive);
+    color: var(--color-ivory);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.admin_button_secondary {
+    background-color: transparent;
+    color: var(--color-olive);
+}
+
+.admin_button[hidden],
+.admin_message[hidden],
+.admin_error[hidden],
+.admin_login[hidden],
+.admin_app[hidden] {
+    display: none;
+}
+
+.admin_button:focus-visible,
+.admin_field input:focus-visible,
+.admin_filter input:focus-visible,
+.admin_filter select:focus-visible,
+.admin_note:focus-visible {
+    outline: 2px solid var(--color-terracotta);
+    outline-offset: 2px;
+}
+
+.admin_toolbar {
+    margin-bottom: calc(var(--space) * 2);
+}
+
+.admin_filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space);
+}
+
+.admin_filter {
+    display: grid;
+    gap: calc(var(--space) * 0.25);
+    min-width: 8rem;
+}
+
+.admin_stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space);
+    margin-bottom: calc(var(--space) * 2);
+    font-size: 0.75rem;
+}
+
+.admin_stat {
+    padding: calc(var(--space) * 0.5) var(--space);
+    border: 1px solid var(--color-sage);
+    border-radius: 4px;
+    background-color: #fff;
+}
+
+.admin_stat strong {
+    display: block;
+    font-size: 1rem;
+    color: var(--color-burgundy);
+}
+
+.admin_message {
+    margin-bottom: calc(var(--space) * 2);
+    padding: calc(var(--space) * 1.5);
+    border-left: 4px solid var(--color-sage);
+    background-color: #f3f6f4;
+    font-size: 0.8rem;
+}
+
+.admin_error {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-terracotta);
+}
+
+.admin_list {
+    display: grid;
+    gap: calc(var(--space) * 2);
+    margin: 0 0 calc(var(--space) * 2);
+    padding: 0;
+    list-style: none;
+}
+
+.admin_item {
+    padding: calc(var(--space) * 2);
+    border: 1px solid var(--color-sage);
+    border-radius: 6px;
+    background-color: #fff;
+}
+
+.admin_item[data-status="spam"] {
+    border-color: var(--color-terracotta);
+    background-color: #fdf6f5;
+}
+
+.admin_item_head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space);
+    margin-bottom: calc(var(--space) * 0.75);
+}
+
+.admin_item_ref {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--color-burgundy);
+}
+
+.admin_item_meta {
+    font-size: 0.7rem;
+    color: var(--color-icons);
+}
+
+.admin_item_subject {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-olive);
+    margin-bottom: calc(var(--space) * 0.5);
+}
+
+.admin_item_message {
+    font-size: 0.85rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin-bottom: calc(var(--space) * 1.5);
+}
+
+.admin_item_contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space);
+    font-size: 0.75rem;
+    margin-bottom: calc(var(--space) * 1.5);
+}
+
+.admin_item_contact a {
+    color: var(--color-terracotta);
+}
+
+.admin_answers {
+    display: grid;
+    gap: calc(var(--space) * 0.25);
+    margin: 0 0 calc(var(--space) * 1.5);
+    font-size: 0.75rem;
+}
+
+.admin_answers div {
+    display: flex;
+    gap: calc(var(--space) * 0.5);
+}
+
+.admin_answers dt {
+    font-weight: 700;
+    color: var(--color-olive);
+}
+
+.admin_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space);
+    align-items: center;
+}
+
+.admin_actions select,
+.admin_actions input {
+    min-height: var(--size-control);
+    padding: calc(var(--space) * 0.5) var(--space);
+    border: 1px solid var(--color-sage);
+    border-radius: 4px;
+    font-size: 0.8rem;
+    background-color: #fff;
+}
+
+.admin_badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: var(--color-sage);
+    color: var(--color-ivory);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.admin_badge[data-status="spam"] {
+    background-color: var(--color-terracotta);
+}
+
+.admin_badge[data-status="resolved"] {
+    background-color: var(--color-olive);
+}

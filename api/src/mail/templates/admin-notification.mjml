@@ -1,0 +1,60 @@
+<mjml>
+  <mj-head>
+    <mj-title>New contact {{reference}}</mj-title>
+    <mj-preview>New contact message from {{name}}</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Helvetica, Arial, sans-serif" />
+      <mj-text color="#555555" font-size="14px" line-height="1.5" padding="0 0 12px 0" />
+      <mj-section background-color="#F6F1E8" padding="0 24px" />
+    </mj-attributes>
+    <mj-style>
+      .message, .message div { white-space: pre-wrap; word-break: break-word; }
+      .wordmark { letter-spacing: 4px; text-transform: uppercase; font-size: 12px; }
+      @media (prefers-color-scheme: dark) {
+        .body-wrap, .body-wrap td { background-color: #1c1c18 !important; }
+        .card, .card td { background-color: #26261f !important; }
+        .text, .text div, .text p { color: #EDE7DA !important; }
+        .muted, .muted div { color: #B9B2A2 !important; }
+      }
+    </mj-style>
+  </mj-head>
+  <mj-body background-color="#F6F1E8" width="600px" css-class="body-wrap">
+    <mj-section padding="24px 24px 8px 24px">
+      <mj-column>
+        <mj-text css-class="wordmark" color="#5B5C2D" font-weight="700">POPNS Beach</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" border-radius="8px" padding="24px" css-class="card">
+      <mj-column>
+        <mj-text font-size="20px" font-weight="700" color="#592931" css-class="text">
+          New contact {{reference}}
+        </mj-text>
+        <mj-text css-class="text">
+          A guest sent a message through the website contact form.
+        </mj-text>
+        <mj-text css-class="text">
+          <strong>Subject:</strong> {{subjectLabel}}<br />
+          <strong>Name:</strong> {{name}}<br />
+          <strong>Email:</strong> <a href="mailto:{{email}}" style="color:#A24640;">{{email}}</a><br />
+          <strong>Phone:</strong> {{phone}}<br />
+          <strong>Source:</strong> {{source}}<br />
+          <strong>Received:</strong> {{receivedAt}}<br />
+          <strong>Spam score:</strong> {{spamScore}}
+        </mj-text>
+        <mj-divider border-color="#E8D7AC" padding="8px 0 16px 0" />
+        <mj-text css-class="text"><h2>MESSAGE:</h2></mj-text>
+        <mj-text css-class="message text">{{message}}</mj-text>
+        <mj-text css-class="muted" font-size="12px" color="#777777">
+          Open the record: <a href="{{adminUrl}}" style="color:#A24640;">{{adminUrl}}</a>
+        </mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="16px 24px 32px 24px">
+      <mj-column>
+        <mj-text css-class="muted" font-size="11px" color="#777777">
+          Reply to this email to answer the guest directly.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

@@ -1,0 +1,59 @@
+<mjml>
+  <mj-head>
+    <mj-title>We received your message</mj-title>
+    <mj-preview>Thank you. We read every message.</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Helvetica, Arial, sans-serif" />
+      <mj-text color="#555555" font-size="14px" line-height="1.5" padding="0 0 12px 0" />
+      <mj-section background-color="#F6F1E8" padding="0 24px" />
+    </mj-attributes>
+    <mj-style>
+      .message, .message div { white-space: pre-wrap; word-break: break-word; }
+      @media (prefers-color-scheme: dark) {
+        .body-wrap, .body-wrap td { background-color: #1c1c18 !important; }
+        .card, .card td { background-color: #26261f !important; }
+        .text, .text div, .text p { color: #EDE7DA !important; }
+        .muted, .muted div { color: #B9B2A2 !important; }
+      }
+    </mj-style>
+  </mj-head>
+  <mj-body background-color="#F6F1E8" width="600px" css-class="body-wrap">
+    <mj-section padding="24px 24px 8px 24px">
+      <mj-column>
+        <mj-image src="{{logoUrl}}" alt="POPNS Beach" width="160px" align="left" padding="0 0 12px 0" />
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" border-radius="8px" padding="24px" css-class="card">
+      <mj-column>
+        <mj-text font-size="20px" font-weight="700" color="#592931" css-class="text">
+          We received your message
+        </mj-text>
+        <mj-text css-class="text">
+          Thank you, {{name}}.</strong>.
+        </mj-text>
+        <mj-text css-class="text">
+          <strong>Subject:</strong> {{subjectLabel}}<br />
+          <strong>Sent:</strong> {{receivedAt}}
+        </mj-text>
+        <mj-divider border-color="#E8D7AC" padding="8px 0 16px 0" />
+        <mj-text css-class="message text">{{message}}</mj-text>
+        <mj-text css-class="text">
+          Our team reads every message and aims to reply at the earliest chance.
+          If you need to add anything, reply to this email and it reaches us.
+        </mj-text>
+        <mj-text css-class="muted" font-size="12px" color="#777777">
+          This message is automated. How we handle your details:
+          <a href="{{privacyUrl}}" style="color:#A24640;">{{privacyUrl}}</a><br />
+          Questions: <a href="mailto:{{contactEmail}}" style="color:#A24640;">{{contactEmail}}</a>
+        </mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="16px 24px 32px 24px">
+      <mj-column>
+        <mj-text css-class="muted" font-size="11px" color="#777777">
+          POPNS Beach — made for life by the beach.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

@@ -48,7 +48,7 @@ h2{
     font-size: 2rem;
     line-height: 1;
     text-transform: uppercase;
-    letter-spacing: -0.15rem;
+    letter-spacing: -0.05rem;
     padding-left: calc(var(--space) * 2);
 }
 

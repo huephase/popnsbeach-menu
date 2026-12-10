@@ -1,23 +1,112 @@
 services:
-  myapp:
-    image: nginx:alpine
+  db:
+    image: postgres:18-alpine
     restart: unless-stopped
-    networks:
-      - traefik-public
-    expose:
-      - "80"
+    environment:
+      POSTGRES_DB: popns
+      POSTGRES_USER: popns_owner
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
     volumes:
-      - ./index.html:/usr/share/nginx/html/index.html:ro
-      - ./assets:/usr/share/nginx/html/assets:ro
-      - ./menu_imgs:/usr/share/nginx/html/menu_imgs:ro
-      - ./menu_data:/usr/share/nginx/html/menu_data:ro
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.popnsbeach-menu.rule=Host(`popnsbeach.com`) || Host(`www.popnsbeach.com`)"
-      - "traefik.http.routers.popnsbeach-menu.entrypoints=websecure"
-      - "traefik.http.routers.popnsbeach-menu.tls.certresolver=letsencrypt"
-      - "traefik.http.services.popnsbeach-menu.loadbalancer.server.port=80"
+      - popns_db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U popns_owner -d popns"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - popns_internal
+
+  migrate:
+    build:
+      context: ./api
+    command: ["npm", "run", "migrate:up"]
+    environment:
+      DATABASE_URL: postgres://popns_owner:${DB_PASSWORD}@db:5432/popns
+      FORM_TOKEN_SECRET: ${FORM_TOKEN_SECRET:?set FORM_TOKEN_SECRET in .env}
+      IP_HASH_SECRET: ${IP_HASH_SECRET:?set IP_HASH_SECRET in .env}
+      SITE_ORIGIN: ${SITE_ORIGIN:-https://popnsbeach.com}
+      ADMIN_NOTIFICATION_EMAIL: ${ADMIN_NOTIFICATION_EMAIL:-manager@popnsbeach.com}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - popns_internal
+
+  api:
+    build:
+      context: ./api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://popns_owner:${DB_PASSWORD}@db:5432/popns
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "healthcheck.js"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - popns_internal
+
+  worker:
+    build:
+      context: ./api
+    command: ["node", "dist/src/outbox/worker-cli.js"]
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://popns_owner:${DB_PASSWORD}@db:5432/popns
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - popns_internal
+
+  jobs:
+    build:
+      context: ./api
+    command: ["node", "dist/src/jobs/retention-cli.js"]
+    restart: "no"
+    profiles: ["jobs"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://popns_owner:${DB_PASSWORD}@db:5432/popns
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - popns_internal
+
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./:/usr/share/nginx/html:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - popns_internal
+
+volumes:
+  popns_db:
 
 networks:
-  traefik-public:
-    external: true
+  popns_internal:
+    driver: bridge
