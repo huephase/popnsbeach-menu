@@ -291,7 +291,7 @@ div.item_title h4.price{
 #tabs {
     margin: 0 calc(var(--space) * 2);
     display: flex;
-    gap: 0;
+    gap: 0  ;
     overflow-x: auto;
     margin-bottom: calc(var(--space) * 3);
     scroll-snap-type: x mandatory;
