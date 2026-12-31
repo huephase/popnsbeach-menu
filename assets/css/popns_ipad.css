@@ -18,7 +18,7 @@
   --font-family-script: 'Oooh Baby', cursive;
 
   --space: 10px;
-  --sidebar-width: clamp(240px, 13vw, 340px);
+  --sidebar-width: 50px;
   --stage-pad: clamp(20px, 2.2vw, 56px);
   --grid-gap: clamp(18px, 1.7vw, 44px);
   /* Fallback only: popns_ipad.js measures the viewport and overrides this
@@ -74,15 +74,16 @@ body {
 .ipad_brand {
   display: flex;
   justify-content: center;
-  padding: 0 calc(var(--space) * 2) calc(var(--space) * 2.2);
+  padding: 0 0 calc(var(--space) * 1.6);
 }
 
 .ipad_brand img {
-  width: clamp(110px, 7.6vw, 190px);
+  width: 34px;
   height: auto;
 }
 
 .ipad_eyebrow {
+  display: none;
   margin: 0 0 calc(var(--space) * 1.2);
   padding: 0 calc(var(--space) * 3.2);
   font-size: 0.66rem;
@@ -98,7 +99,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: calc(var(--space) * 0.4);
-  padding: 0 calc(var(--space) * 1.6);
+  padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -111,13 +112,14 @@ body {
 #tabs > .tab {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   align-items: center;
   gap: calc(var(--space) * 1.4);
   width: 100%;
-  padding: calc(var(--space) * 0.8) calc(var(--space) * 1.4);
+  padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: 10px;
   background: transparent;
   color: var(--color-icons);
   text-align: left;
@@ -140,8 +142,8 @@ body {
   content: "";
   position: absolute;
   top: 50%;
-  left: calc(var(--space) * -1.1);
-  width: 4px;
+  left: 0;
+  width: 3px;
   height: 62%;
   border-radius: 999px;
   background-color: var(--color-terracotta);
@@ -159,8 +161,8 @@ body {
 }
 
 #tabs .tab_icon img {
-  width: clamp(38px, 2.6vw, 62px);
-  height: clamp(38px, 2.6vw, 62px);
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
   object-fit: cover;
   filter: grayscale(0.2);
@@ -171,6 +173,7 @@ body {
 }
 
 #tabs > .tab .tab_label {
+  display: none;
   font-size: 0.76rem;
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -215,7 +218,7 @@ body {
 
 #menu-content > [role="tabpanel"] {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--grid-gap);
   align-content: start;
   padding-bottom: calc(var(--space) * 4);
@@ -252,7 +255,7 @@ body {
 .menu_subcategory {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--grid-gap);
 }
 
@@ -465,52 +468,5 @@ dl.extra_protein .extra_protein_description {
   cursor: pointer;
 }
 
-/* ---------- Narrow viewports: the dock stays on the left, it just compacts ---------- */
+/* ---------- One layout at every width: 50px icon dock, single column ---------- */
 
-@media (max-width: 900px) {
-  :root {
-    --sidebar-width: 50px;
-  }
-
-  .ipad_brand {
-    padding: 0 0 calc(var(--space) * 1.6);
-  }
-
-  .ipad_brand img {
-    width: 34px;
-  }
-
-  .ipad_eyebrow {
-    display: none;
-  }
-
-  #tabs {
-    padding: 0;
-  }
-
-  #tabs > .tab {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    padding: 0;
-    border-radius: 10px;
-  }
-
-  #tabs .tab_icon img {
-    width: 50px;
-    height: 50px;
-  }
-
-  #tabs > .tab[aria-selected="true"]::before {
-    left: 0;
-    width: 3px;
-  }
-
-  #tabs > .tab .tab_label {
-    display: none;
-  }
-
-  #menu-content > [role="tabpanel"],
-  .menu_subcategory {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}

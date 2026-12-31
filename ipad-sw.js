@@ -1,7 +1,7 @@
 /* Service worker for the /ipad presentation surface.
    Registered with scope "/ipad", so it never controls the rest of the site. */
 
-const CACHE_VERSION = 'popns-ipad-v9';
+const CACHE_VERSION = 'popns-ipad-v11';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 const START_URL = '/ipad';
@@ -9,9 +9,9 @@ const START_URL = '/ipad';
 const SHELL_ASSETS = [
     START_URL,
     '/assets/css/popns_resets.css',
-    '/assets/css/popns_ipad.css?v=9',
+    '/assets/css/popns_ipad.css?v=11',
     '/assets/js/popns_tabs.js',
-    '/assets/js/popns_ipad.js?v=9',
+    '/assets/js/popns_ipad.js?v=11',
     '/assets/manifest-ipad.webmanifest',
     '/assets/imgs/popns_beach_logo_web.svg',
     '/assets/imgs/favicon.png',

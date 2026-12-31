@@ -33,7 +33,6 @@ dockedTabs.addEventListener('keydown', (event) => {
 const root = document.documentElement;
 const stage = document.querySelector('.ipad_stage');
 const ipadMenuContent = document.querySelector('#menu-content');
-const narrowViewport = window.matchMedia('(max-width: 900px)');
 let sizingFrame = 0;
 
 function sizeMenuImages() {
@@ -42,10 +41,8 @@ function sizeMenuImages() {
 
     const panel = ipadMenuContent?.querySelector('[role="tabpanel"]');
     const stagePad = parseFloat(getComputedStyle(stage).paddingLeft) || 0;
-    const gridGap = panel ? parseFloat(getComputedStyle(panel).columnGap) || 0 : 0;
     const imgShare = parseFloat(getComputedStyle(root).getPropertyValue('--img-share')) || 0.62;
-    const columns = narrowViewport.matches ? 1 : 2;
-    const columnWidth = (stage.clientWidth - stagePad * 2 - gridGap * (columns - 1)) / columns;
+    const columnWidth = stage.clientWidth - stagePad * 2;
     const imageColumn = columnWidth * imgShare;
     const size = Math.max(
         120,
@@ -62,7 +59,6 @@ function scheduleImageSizing() {
 
 window.addEventListener('resize', scheduleImageSizing);
 window.addEventListener('orientationchange', scheduleImageSizing);
-narrowViewport.addEventListener('change', scheduleImageSizing);
 if ('ResizeObserver' in window && stage) {
     new ResizeObserver(scheduleImageSizing).observe(stage);
 }
