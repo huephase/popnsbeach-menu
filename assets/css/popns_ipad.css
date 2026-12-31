@@ -1,0 +1,516 @@
+/* POPNS Beach — iPad presentation surface (/ipad).
+   Docked vertical tab rail on the left, two-column menu grid on the right.
+   Designed for a 2360 x 1640 landscape viewport; everything scales with vw. */
+
+:root {
+  --color-olive: #5B5C2D;
+  --color-icons: #454c1f;
+  --color-sand: #E8D7AC;
+  --color-blue: #679dbf;
+  --color-burgundy: #592931;
+  --color-terracotta: #A24640;
+  --color-ivory: #F6F1E8;
+  --color-sage: #BACCC4;
+  --color-gold: #FFD466;
+  --color-pink: #E8A1D9;
+  --text-color: #555555;
+  --font-family-base: 'Archivo', sans-serif;
+  --font-family-script: 'Oooh Baby', cursive;
+
+  --space: 10px;
+  --sidebar-width: clamp(240px, 13vw, 340px);
+  --stage-pad: clamp(20px, 2.2vw, 56px);
+  --grid-gap: clamp(18px, 1.7vw, 44px);
+  /* Fallback only: popns_ipad.js measures the viewport and overrides this
+     with the largest square that fits 90vh / 90vw inside the card image column. */
+  --img-size: min(90vh, 26vw);
+  /* Share of the card width the image column takes; the copy fills the rest. */
+  --img-share: 0.62;
+  --dock-tile: clamp(44px, 3vw, 72px);
+  --radius-card: 20px;
+  --hairline: rgba(91, 92, 45, 0.16);
+}
+
+html {
+  font-size: clamp(15px, 0.85vw, 21px);
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background-color: var(--color-ivory);
+  color: var(--text-color);
+  font-family: var(--font-family-base);
+  line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+#popns_main {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--color-ivory);
+}
+
+/* ---------- Left rail: brand + docked tabs ---------- */
+
+.ipad_sidebar {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 var(--sidebar-width);
+  width: var(--sidebar-width);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: calc(var(--space) * 2.4) 0 calc(var(--space) * 2);
+  padding-left: env(safe-area-inset-left, 0px);
+  background-color: var(--color-sand);
+  box-shadow: 2px 0 18px rgba(89, 41, 49, 0.14);
+}
+
+.ipad_brand {
+  display: flex;
+  justify-content: center;
+  padding: 0 calc(var(--space) * 2) calc(var(--space) * 2.2);
+}
+
+.ipad_brand img {
+  width: clamp(110px, 7.6vw, 190px);
+  height: auto;
+}
+
+.ipad_eyebrow {
+  margin: 0 0 calc(var(--space) * 1.2);
+  padding: 0 calc(var(--space) * 3.2);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-terracotta);
+}
+
+#tabs {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space) * 0.4);
+  padding: 0 calc(var(--space) * 1.6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+#tabs::-webkit-scrollbar {
+  display: none;
+}
+
+#tabs > .tab {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: calc(var(--space) * 1.4);
+  width: 100%;
+  padding: calc(var(--space) * 0.8) calc(var(--space) * 1.4);
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--color-icons);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+#tabs > .tab:hover {
+  background-color: rgba(246, 241, 232, 0.55);
+}
+
+#tabs > .tab[aria-selected="true"] {
+  background-color: var(--color-ivory);
+  color: var(--color-burgundy);
+  box-shadow: 0 1px 6px rgba(89, 41, 49, 0.16);
+}
+
+/* Active marker, like a dock indicator on the rail edge. */
+#tabs > .tab[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--space) * -1.1);
+  width: 4px;
+  height: 62%;
+  border-radius: 999px;
+  background-color: var(--color-terracotta);
+  transform: translateY(-50%);
+}
+
+#tabs > .tab:focus-visible {
+  outline: 2px solid var(--color-terracotta);
+  outline-offset: 2px;
+}
+
+#tabs .tab_icon {
+  display: grid;
+  place-items: center;
+}
+
+#tabs .tab_icon img {
+  width: clamp(38px, 2.6vw, 62px);
+  height: clamp(38px, 2.6vw, 62px);
+  border-radius: 50%;
+  object-fit: cover;
+  filter: grayscale(0.2);
+}
+
+#tabs > .tab[aria-selected="true"] .tab_icon img {
+  filter: none;
+}
+
+#tabs > .tab .tab_label {
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: inherit;
+}
+
+#tabs > .tab[aria-selected="true"] .tab_label {
+  font-weight: 800;
+  color: var(--color-terracotta);
+}
+
+/* ---------- Stage: scrolling two-column menu ---------- */
+
+.ipad_stage {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--stage-pad);
+  padding-right: calc(var(--stage-pad) + env(safe-area-inset-right, 0px));
+  overflow: hidden;
+}
+
+#menu-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+#menu-content::-webkit-scrollbar {
+  display: none;
+}
+
+#menu-content > p {
+  font-size: 1rem;
+}
+
+#menu-content > [role="tabpanel"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--grid-gap);
+  align-content: start;
+  padding-bottom: calc(var(--space) * 4);
+}
+
+#menu-content [hidden] {
+  display: none;
+}
+
+.section_pattern {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--space) * 1.6);
+  margin-bottom: calc(var(--space) * 0.4);
+  padding-bottom: calc(var(--space) * 1.2);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.section_pattern h2 {
+  font-size: clamp(1.8rem, 2.6vw, 3.2rem);
+  font-weight: 200;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--color-burgundy);
+}
+
+.popns_pattern img {
+  width: clamp(26px, 2vw, 44px);
+  height: auto;
+}
+
+.menu_subcategory {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--grid-gap);
+}
+
+.menu_subcategory_heading {
+  display: none;
+  grid-column: 1 / -1;
+  margin-top: calc(var(--space) * 0.8);
+  padding-bottom: calc(var(--space) * 0.4);
+  border-bottom: 1px solid rgba(103, 157, 191, 0.4);
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-blue);
+}
+
+/* ---------- Item card: image on the left, copy on the right ---------- */
+
+.menu_container {
+  position: relative;
+  min-height: calc(var(--img-size) + var(--space) * 2.4);
+  padding-left: calc(var(--img-size) + clamp(14px, 1.2vw, 28px));
+  padding-bottom: calc(var(--space) * 2.4);
+}
+
+.menu_container > img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--img-size);
+  height: var(--img-size);
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  background-color: var(--color-sand);
+}
+
+.menu_container:not(:has(> img)) {
+  min-height: 0;
+  padding-left: 0;
+}
+
+div.item_title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--space) * 1.2);
+  margin-bottom: calc(var(--space) * 0.6);
+}
+
+div.item_title h4 {
+  flex: 1 1 auto;
+  font-size: clamp(0.95rem, 1.05vw, 1.35rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--color-terracotta);
+}
+
+div.item_title h4.price {
+  flex: 0 0 auto;
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 800;
+  color: var(--color-burgundy);
+}
+
+.price::after {
+  content: " AED";
+  font-size: 0.72em;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.menu_container p.description {
+  font-size: clamp(0.78rem, 0.78vw, 1rem);
+  line-height: 1.4;
+}
+
+p.popns_notes {
+  margin-top: calc(var(--space) * 0.6);
+  font-family: var(--font-family-script);
+  font-size: clamp(1rem, 1.15vw, 1.5rem);
+  line-height: 1.1;
+  color: var(--color-terracotta);
+}
+
+p.allergens {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  margin: calc(var(--space) * 1.2) 0 calc(var(--space) * 0.4);
+  padding: 2px 6px;
+  font-size: 0.66rem;
+  font-weight: 300;
+  color: #000;
+}
+
+p.allergens::before {
+  content: "";
+  position: absolute;
+  inset: 0 2px;
+  z-index: -1;
+  background: var(--color-sage);
+  transform: translateY(4px) rotate(-3deg);
+  opacity: 0.5;
+  box-shadow: 3px 3px 0 var(--color-sand);
+}
+
+.nutrition {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  gap: 0 calc(var(--space) * 1.2);
+  margin: calc(var(--space) * 1.2) 0 0;
+  font-size: 0.72rem;
+  text-align: left;
+}
+
+.nutrition dt,
+.nutrition dd {
+  overflow-wrap: anywhere;
+}
+
+.nutrition dt {
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--color-terracotta);
+  font-weight: 700;
+}
+
+.nutrition dd {
+  font-weight: 500;
+}
+
+/* ---------- Bowl options ---------- */
+
+.extras {
+  font-size: 0.78rem;
+}
+
+.extras h5 {
+  display: inline-block;
+  margin: calc(var(--space) * 1.6) 0 calc(var(--space) * 0.8);
+  padding-bottom: 2px;
+  border-bottom: 1px solid;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-burgundy);
+}
+
+dl.bowls_base {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 calc(var(--space) * 1.6);
+}
+
+dl.bowls_base dt {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+
+dl.bowls_base dd {
+  display: none;
+}
+
+dl.extra_protein {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space);
+  row-gap: calc(var(--space) * 0.4);
+  align-items: baseline;
+}
+
+dl.extra_protein dt {
+  grid-column: 1;
+  font-weight: 600;
+}
+
+dl.extra_protein .extra_protein_price {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: calc(var(--space) * 0.5);
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+dl.extra_protein .extra_protein_unit {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: var(--color-sage);
+  color: var(--color-burgundy);
+  font-size: 0.7em;
+  font-weight: 400;
+}
+
+dl.extra_protein .extra_protein_description {
+  grid-column: 1 / -1;
+}
+
+#menu-content button {
+  margin-top: calc(var(--space) * 1.6);
+  padding: calc(var(--space) * 0.9) calc(var(--space) * 2.4);
+  border: 1px solid var(--color-burgundy);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-burgundy);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- Narrow viewports: the dock stays on the left, it just compacts ---------- */
+
+@media (max-width: 900px) {
+  :root {
+    --sidebar-width: 50px;
+  }
+
+  .ipad_brand {
+    padding: 0 0 calc(var(--space) * 1.6);
+  }
+
+  .ipad_brand img {
+    width: 34px;
+  }
+
+  .ipad_eyebrow {
+    display: none;
+  }
+
+  #tabs {
+    padding: 0;
+  }
+
+  #tabs > .tab {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding: 0;
+    border-radius: 10px;
+  }
+
+  #tabs .tab_icon img {
+    width: 50px;
+    height: 50px;
+  }
+
+  #tabs > .tab[aria-selected="true"]::before {
+    left: 0;
+    width: 3px;
+  }
+
+  #tabs > .tab .tab_label {
+    display: none;
+  }
+
+  #menu-content > [role="tabpanel"],
+  .menu_subcategory {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "id": "/ipad",
+  "name": "POPNS Beach Menu Board",
+  "short_name": "POPNS Menu",
+  "description": "POPNS Beach menu board for iPad presentation.",
+  "start_url": "/ipad",
+  "scope": "/ipad",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "orientation": "landscape",
+  "background_color": "#F6F1E8",
+  "theme_color": "#F6F1E8",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["food", "lifestyle"],
+  "icons": [
+    {
+      "src": "/assets/imgs/ipad_icon_192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/imgs/ipad_icon_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/imgs/ipad_icon_maskable_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

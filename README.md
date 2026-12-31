@@ -7,11 +7,16 @@ Static menu site for POPNS Beach, plus the contact form service in `api/`.
 | Path | Purpose |
 | --- | --- |
 | `index.html` | Menu page |
+| `ipad.html` | Menu board for iPad presentation, served at `/ipad` |
 | `contact.html` | Contact form |
 | `privacy.html` | Privacy notice linked from the form |
 | `admin.html` | Contact inbox for the venue team |
+| `assets/css/popns_ipad.css` | iPad menu board styles |
 | `assets/css/popns_contact.css` | Contact and privacy page styles |
 | `assets/css/popns_admin.css` | Inbox styles |
+| `assets/js/popns_ipad.js` | iPad board service worker registration and vertical tab keys |
+| `ipad-sw.js` | Service worker scoped to `/ipad`, precaches the board and menu images |
+| `assets/manifest-ipad.webmanifest` | Installable web app manifest for `/ipad` |
 | `assets/js/popns_contact.js` | Contact form module |
 | `assets/js/popns_contact_validation.js` | Validation shared with the API tests |
 | `assets/js/popns_admin.js` | Inbox module |

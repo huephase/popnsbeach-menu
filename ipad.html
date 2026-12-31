@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+	<link rel="icon" type="image/png" href="assets/imgs/favicon.png">
+	<link rel="apple-touch-icon" href="assets/imgs/ipad_icon_192.png">
+	<link rel="manifest" href="assets/manifest-ipad.webmanifest">
+	<meta name="theme-color" content="#F6F1E8">
+	<meta name="mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="default">
+	<meta name="apple-mobile-web-app-title" content="POPNS Menu">
+	<meta name="application-name" content="POPNS Menu">
+	<meta name="description" content="POPNS Beach menu board for iPad presentation.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,100..900;1,100..900&family=Oooh+Baby&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="assets/css/popns_resets.css">
+	<link rel="stylesheet" href="assets/css/popns_ipad.css?v=9">
+	<title>POPNS Beach — Menu Board</title>
+</head>
+<body>
+    <div id="popns_main" class="ipad_layout">
+
+        <aside class="ipad_sidebar">
+            <div class="ipad_brand" style="display:none;">
+                <img src="assets/imgs/popns_beach_logo_web.svg" alt="POPNS Beach" width="200" height="100">
+            </div>
+            <p class="ipad_eyebrow">Menu</p>
+            <div id="tabs" role="tablist" aria-label="Menu categories" aria-orientation="vertical"></div>
+        </aside>
+
+        <main class="ipad_stage">
+            <div id="menu-content" aria-live="polite" aria-busy="true">
+                <p role="status">Loading menu...</p>
+            </div>
+            <noscript><p>This menu requires JavaScript to load its current categories and items.</p></noscript>
+        </main>
+
+    </div>
+
+<script src="assets/js/popns_tabs.js" defer></script>
+<script src="assets/js/popns_ipad.js?v=9" defer></script>
+</body>
+</html>
