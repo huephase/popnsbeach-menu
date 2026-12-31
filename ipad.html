@@ -4,7 +4,8 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 	<link rel="icon" type="image/png" href="assets/imgs/favicon.png">
-	<link rel="apple-touch-icon" href="assets/imgs/ipad_icon_192.png">
+	<link rel="apple-touch-icon" sizes="180x180" href="assets/imgs/ipad_icon_180.png">
+	<link rel="apple-touch-icon" sizes="192x192" href="assets/imgs/ipad_icon_192.png">
 	<link rel="manifest" href="assets/manifest-ipad.webmanifest">
 	<meta name="theme-color" content="#F6F1E8">
 	<meta name="mobile-web-app-capable" content="yes">
@@ -17,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,100..900;1,100..900&family=Oooh+Baby&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="assets/css/popns_resets.css">
-	<link rel="stylesheet" href="assets/css/popns_ipad.css?v=11">
+	<link rel="stylesheet" href="assets/css/popns_ipad.css?v=12">
 	<title>POPNS Beach — Menu Board</title>
 </head>
 <body>
@@ -38,9 +39,14 @@
             <noscript><p>This menu requires JavaScript to load its current categories and items.</p></noscript>
         </main>
 
+        <aside class="ipad_install_hint" id="ipad_install_hint" hidden>
+            <span>Add to Home Screen for full-screen menu board: tap Share, then Add to Home Screen.</span>
+            <button type="button" id="ipad_install_dismiss" aria-label="Dismiss install hint">Got it</button>
+        </aside>
+
     </div>
 
 <script src="assets/js/popns_tabs.js" defer></script>
-<script src="assets/js/popns_ipad.js?v=11" defer></script>
+<script src="assets/js/popns_ipad.js?v=12" defer></script>
 </body>
 </html>

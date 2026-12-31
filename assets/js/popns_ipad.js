@@ -66,3 +66,43 @@ if ('MutationObserver' in window && ipadMenuContent) {
     new MutationObserver(scheduleImageSizing).observe(ipadMenuContent, { childList: true });
 }
 scheduleImageSizing();
+
+/* Safari never fires an install prompt, so point at Share > Add to Home Screen
+   once, and never while already running as the installed app. */
+
+const installHint = document.querySelector('#ipad_install_hint');
+const installDismiss = document.querySelector('#ipad_install_dismiss');
+const INSTALL_HINT_KEY = 'popns_ipad_install_hint_dismissed';
+const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+    navigator.standalone === true;
+
+function hideInstallHint() {
+    if (installHint) installHint.hidden = true;
+}
+
+if (installHint && isIos && !isStandalone) {
+    let dismissed = false;
+    try {
+        dismissed = window.localStorage.getItem(INSTALL_HINT_KEY) === '1';
+    } catch (error) {
+        dismissed = false;
+    }
+    if (!dismissed) installHint.hidden = false;
+}
+
+if (installDismiss) {
+    installDismiss.addEventListener('click', () => {
+        hideInstallHint();
+        try {
+            window.localStorage.setItem(INSTALL_HINT_KEY, '1');
+        } catch (error) {
+            /* Storage blocked: the hint simply returns next visit. */
+        }
+    });
+}
+
+window.matchMedia('(display-mode: standalone)').addEventListener('change', (event) => {
+    if (event.matches) hideInstallHint();
+});
